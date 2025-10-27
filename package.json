@@ -1,17 +1,5 @@
 {
   "private": true,
-  "workspaces": {
-    "packages": [
-      "packages/terriajs",
-      "packages/terriajs-cesium/packages/engine",
-      "packages/terriajs-cesium/packages/widgets",
-      "packages/terriajs-server",
-      "packages/plugin-sample"
-    ],
-    "nohoist": [
-      "**/husky"
-    ]
-  },
   "name": "terriajs-map",
   "version": "0.4.3",
   "description": "Geospatial catalog explorer based on TerriaJS.",
