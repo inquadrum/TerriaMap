@@ -1,5 +1,5 @@
 import globeGif from "../Styles/globe.gif";
-import Styles from "./loader.scss";
+import Styles from "./loader.module.css";
 
 export const Loader = () => {
   return (

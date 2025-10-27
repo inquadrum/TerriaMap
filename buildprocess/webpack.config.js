@@ -63,9 +63,9 @@ module.exports = function ({ devMode, baseHref = "/" }) {
             }
           }
         },
-        // handle scss files
+        // handle css module files
         {
-          test: /\.scss$/,
+          test: /\.module\.css$/,
           include: [path.resolve(__dirname, "..", "lib")],
           use: [
             {
@@ -85,23 +85,28 @@ module.exports = function ({ devMode, baseHref = "/" }) {
                 modules: {
                   localIdentName: "tjs-[name]__[local]",
                   exportLocalsConvention: "camelCase"
-                },
-                importLoaders: 2
-              }
-            },
-            {
-              loader: "resolve-url-loader",
-              options: {
-                sourceMap: false
-              }
-            },
-            {
-              loader: "sass-loader",
-              options: {
-                api: "modern",
-                sassOptions: {
-                  sourceMap: true
                 }
+              }
+            }
+          ]
+        },
+        // handle global css files
+        {
+          test: /\.css$/,
+          include: [path.resolve(__dirname, "..", "lib")],
+          exclude: /\.module\.css$/,
+          use: [
+            {
+              loader: MiniCssExtractPlugin.loader,
+              options: {
+                defaultExport: true
+              }
+            },
+            {
+              loader: "css-loader",
+              options: {
+                sourceMap: true,
+                modules: false
               }
             }
           ]
@@ -109,7 +114,6 @@ module.exports = function ({ devMode, baseHref = "/" }) {
       ]
     },
     plugins: [
-      // Extract SASS styles into a seperate stylesheet
       new MiniCssExtractPlugin({
         filename: "TerriaMap.css",
         ignoreOrder: true
@@ -127,9 +131,6 @@ module.exports = function ({ devMode, baseHref = "/" }) {
       modules: ["node_modules"]
     }
   };
-  config.resolve.alias["terriajs-variables"] = require.resolve(
-    "../lib/Styles/variables-overrides.scss"
-  );
 
   return configureWebpackForPlugins(
     configureWebpackForTerriaJS({

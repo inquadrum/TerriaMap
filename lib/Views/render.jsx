@@ -2,8 +2,7 @@ import { observer } from "mobx-react";
 import PropTypes from "prop-types";
 import React, { Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import Variables from "../Styles/variables.scss";
-import "./global.scss";
+import "./global.css";
 import { Loader } from "./Loader";
 import { terriaStore } from "./terriaStore";
 
@@ -44,5 +43,5 @@ export const renderUi = () => {
   }
 
   const root = createRoot(container);
-  root.render(<Root themeOverrides={Variables} />);
+  root.render(<Root />);
 };
