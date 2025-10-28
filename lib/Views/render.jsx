@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import React, { Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "./global.css";
+import "./leaflet.css";
 import { Loader } from "./Loader";
 import { terriaStore } from "./terriaStore";
 
