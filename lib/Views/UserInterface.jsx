@@ -1,5 +1,4 @@
 import { observer } from "mobx-react";
-import Box from "terriajs/lib/Styled/Box";
 import PropTypes from "prop-types";
 import combine from "terriajs-cesium/Source/Core/combine";
 import { ContextProviders } from "terriajs/lib/ReactViews/Context";
@@ -19,9 +18,9 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
 
   return (
     <ContextProviders viewState={viewState} theme={mergedTheme}>
-      <Box position="absolute" css={{ top: 0, zIndex: 0 }} fullWidth fullHeight>
+      <div className="absolute inset-0 z-0 h-full w-full">
         <TerriaViewerWrapper />
-      </Box>
+      </div>
       <div className="absolute bottom-0 left-0 ml-2 mr-2 right-0">
         <ObservedBottomBar />
       </div>
