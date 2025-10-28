@@ -5,6 +5,7 @@ import { ContextProviders } from "terriajs/lib/ReactViews/Context";
 import { TerriaViewerWrapper } from "terriajs/lib/ReactViews/Map/TerriaViewerWrapper";
 import { terriaTheme } from "terriajs/lib/ReactViews/StandardUserInterface";
 import { BottomBar as TerriaBottomBar } from "terriajs/lib/ReactViews/Map/BottomBar";
+import { GlobalTerriaStyles } from "terriajs/lib/ReactViews/StandardUserInterface/GlobalTerriaStyles";
 
 const ObservedBottomBar = observer(TerriaBottomBar);
 
@@ -18,6 +19,7 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
 
   return (
     <ContextProviders viewState={viewState} theme={mergedTheme}>
+      <GlobalTerriaStyles />
       <div className="absolute inset-0 z-0 h-full w-full">
         <TerriaViewerWrapper />
       </div>
