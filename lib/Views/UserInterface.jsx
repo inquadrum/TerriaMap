@@ -1,9 +1,13 @@
+import { observer } from "mobx-react";
 import Box from "terriajs/lib/Styled/Box";
 import PropTypes from "prop-types";
 import combine from "terriajs-cesium/Source/Core/combine";
 import { ContextProviders } from "terriajs/lib/ReactViews/Context";
 import { TerriaViewerWrapper } from "terriajs/lib/ReactViews/Map/TerriaViewerWrapper";
 import { terriaTheme } from "terriajs/lib/ReactViews/StandardUserInterface";
+import { BottomBar as TerriaBottomBar } from "terriajs/lib/ReactViews/Map/BottomBar";
+
+const ObservedBottomBar = observer(TerriaBottomBar);
 
 export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
   // Merge theme in order of highest priority: themeOverrides props -> theme config parameter -> default terriaTheme
@@ -18,9 +22,9 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
       <Box position="absolute" css={{ top: 0, zIndex: 0 }} fullWidth fullHeight>
         <TerriaViewerWrapper />
       </Box>
-      <h1 className="text-3xl font-bold underline absolute top-0 left-0">
-        Hello, Tailwind!
-      </h1>
+      <div className="absolute bottom-0 left-0 ml-2 mr-2 right-0">
+        <ObservedBottomBar />
+      </div>
     </ContextProviders>
   );
 };
