@@ -108,6 +108,12 @@ module.exports = function ({ devMode, baseHref = "/" }) {
                 sourceMap: true,
                 modules: false
               }
+            },
+            {
+              loader: "postcss-loader",
+              options: {
+                sourceMap: true
+              }
             }
           ]
         }

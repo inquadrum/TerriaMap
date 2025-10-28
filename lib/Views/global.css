@@ -1,3 +1,6 @@
+@tailwind utilities source("../**/*.{js,jsx,ts,tsx,css,html}");
+@import "tailwindcss";
+
 body {
   margin: 0;
   overflow: hidden;

@@ -18,6 +18,9 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
       <Box position="absolute" css={{ top: 0, zIndex: 0 }} fullWidth fullHeight>
         <TerriaViewerWrapper />
       </Box>
+      <h1 className="text-3xl font-bold underline absolute top-0 left-0">
+        Hello, Tailwind!
+      </h1>
     </ContextProviders>
   );
 };
