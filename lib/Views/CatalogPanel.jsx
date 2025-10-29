@@ -15,7 +15,7 @@ const CatalogPanelContent = observer(({ terria }) => {
     const loadRoot = async () => {
       try {
         const result = await terria.catalog.group.loadMembers();
-        if (isMounted) {
+        if (isMounted && result?.raiseError) {
           result.raiseError(terria);
         }
       } catch (error) {
@@ -131,7 +131,7 @@ const CatalogGroupNode = observer(({ group, terria, depth }) => {
       </button>
       {isOpen && (
         <div className="mt-1 space-y-1">
-          {group.memberModels.map((child, index) => (
+          {(group.memberModels ?? []).map((child, index) => (
             <CatalogNode
               key={child.uniqueId ?? `${group.uniqueId || "group"}:${index}`}
               node={child}
@@ -184,7 +184,7 @@ const CatalogItemNode = observer(({ item, terria, depth }) => {
     try {
       if (shouldEnable) {
         const result = await terria.workbench.add(item);
-        result.raiseError(terria);
+        result?.raiseError?.(terria);
       } else {
         terria.workbench.remove(item);
       }
