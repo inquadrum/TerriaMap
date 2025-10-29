@@ -142,7 +142,7 @@ export const DataAttributionModal = ({
 
   const handleBackdropClick = (event) => {
     if (event.target === event.currentTarget) {
-      onClose?.();
+      onClose();
     }
   };
 
