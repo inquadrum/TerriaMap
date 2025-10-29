@@ -11,6 +11,7 @@ import { BottomBar as TerriaBottomBar } from "terriajs/lib/ReactViews/Map/Bottom
 import { GlobalTerriaStyles } from "terriajs/lib/ReactViews/StandardUserInterface/GlobalTerriaStyles";
 import MappableMixin from "terriajs/lib/ModelMixins/MappableMixin";
 import ViewerMode, { setViewerMode } from "terriajs/lib/Models/ViewerMode";
+import { CatalogPanel } from "./CatalogPanel";
 
 const ObservedBottomBar = observer(TerriaBottomBar);
 
@@ -242,6 +243,9 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
   return (
     <ContextProviders viewState={viewState} theme={mergedTheme}>
       <GlobalTerriaStyles />
+      <div className="absolute top-4 left-4 z-10">
+        <CatalogPanel terria={terria} />
+      </div>
       <div className="absolute top-4 right-4 z-10 flex flex-col items-end gap-2">
         <ViewerControls terria={terria} />
         <BaseMapSelector terria={terria} />

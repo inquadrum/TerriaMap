@@ -1,0 +1,211 @@
+import { useEffect, useState } from "react";
+import { observer } from "mobx-react";
+import PropTypes from "prop-types";
+import GroupMixin from "terriajs/lib/ModelMixins/GroupMixin";
+import CatalogMemberMixin, {
+  getName
+} from "terriajs/lib/ModelMixins/CatalogMemberMixin";
+import MappableMixin from "terriajs/lib/ModelMixins/MappableMixin";
+
+const INDENT_SIZE = 16;
+
+const CatalogPanelContainer = observer(({ terria }) => {
+  useEffect(() => {
+    let isMounted = true;
+    const loadRoot = async () => {
+      try {
+        const result = await terria.catalog.group.loadMembers();
+        if (isMounted) {
+          result.raiseError(terria);
+        }
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.error("Failed to load catalog root", error);
+      }
+    };
+    loadRoot();
+    return () => {
+      isMounted = false;
+    };
+  }, [terria]);
+
+  const rootGroup = terria.catalog.group;
+  const members = rootGroup?.memberModels ?? [];
+
+  return (
+    <div
+      className="flex w-80 flex-col overflow-hidden rounded border border-white/20 bg-black/80 text-white shadow-xl backdrop-blur-sm"
+      style={{ maxHeight: "calc(100vh - 2rem)" }}
+    >
+      <div className="border-b border-white/20 px-4 py-3 text-sm font-semibold uppercase tracking-wide text-white/80">
+        Catalog
+      </div>
+      <div className="flex-1 overflow-y-auto px-2 py-3">
+        {members.length === 0 ? (
+          <div className="px-2 text-xs text-white/60">
+            No catalog members available.
+          </div>
+        ) : (
+          <div className="space-y-1">
+            {members.map((member, index) => (
+              <CatalogNode
+                key={member.uniqueId || getName(member) || `member-${index}`}
+                node={member}
+                terria={terria}
+                depth={0}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
+
+CatalogPanelContainer.propTypes = {
+  terria: PropTypes.object.isRequired
+};
+
+const CatalogNode = observer(({ node, terria, depth }) => {
+  if (!node) {
+    return null;
+  }
+
+  if (GroupMixin.isMixedInto(node)) {
+    return <CatalogGroupNode group={node} terria={terria} depth={depth} />;
+  }
+
+  return <CatalogItemNode item={node} terria={terria} depth={depth} />;
+});
+
+CatalogNode.propTypes = {
+  node: PropTypes.object.isRequired,
+  terria: PropTypes.object.isRequired,
+  depth: PropTypes.number.isRequired
+};
+
+const CatalogGroupNode = observer(({ group, terria, depth }) => {
+  const [isOpen, setIsOpen] = useState(depth === 0);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined;
+    }
+    let isActive = true;
+    (async () => {
+      try {
+        const result = await group.loadMembers();
+        if (isActive) {
+          result.raiseError(terria);
+        }
+      } catch (error) {
+        if (isActive) {
+          // eslint-disable-next-line no-console
+          console.error(`Failed to load group ${getName(group)}`, error);
+        }
+      }
+    })();
+    return () => {
+      isActive = false;
+    };
+  }, [group, terria, isOpen]);
+
+  const groupName =
+    (CatalogMemberMixin.isMixedInto(group) && getName(group)) ||
+    group.uniqueId ||
+    "Unnamed group";
+
+  const handleToggle = () => setIsOpen((value) => !value);
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={handleToggle}
+        className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm font-medium text-white/90 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/60"
+        style={{ paddingLeft: depth * INDENT_SIZE + 4 }}
+        aria-expanded={isOpen}
+      >
+        <span className="text-xs text-white/60">{isOpen ? "▾" : "▸"}</span>
+        <span className="truncate">{groupName}</span>
+      </button>
+      {isOpen && (
+        <div className="mt-1 space-y-1">
+          {group.memberModels.map((child, index) => (
+            <CatalogNode
+              key={child.uniqueId || getName(child) || `child-${index}`}
+              node={child}
+              terria={terria}
+              depth={depth + 1}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+});
+
+CatalogGroupNode.propTypes = {
+  group: PropTypes.object.isRequired,
+  terria: PropTypes.object.isRequired,
+  depth: PropTypes.number.isRequired
+};
+
+const CatalogItemNode = observer(({ item, terria, depth }) => {
+  const [isProcessing, setIsProcessing] = useState(false);
+  const itemName =
+    (CatalogMemberMixin.isMixedInto(item) && getName(item)) ||
+    item.uniqueId ||
+    "Unnamed item";
+
+  const isInWorkbench = terria.workbench.contains(item);
+  const isToggleable = MappableMixin.isMixedInto(item);
+  const tooltip = !isToggleable
+    ? "This item cannot be displayed on the map."
+    : undefined;
+
+  const labelClassName = `flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-white/90 hover:bg-white/10 ${
+    isProcessing ? "opacity-70" : ""
+  }`;
+
+  const handleChange = async (event) => {
+    event.stopPropagation();
+    const shouldEnable = event.target.checked;
+    setIsProcessing(true);
+    try {
+      if (shouldEnable) {
+        const result = await terria.workbench.add(item);
+        result.raiseError(terria);
+      } else {
+        terria.workbench.remove(item);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return (
+    <label
+      className={labelClassName}
+      style={{ paddingLeft: depth * INDENT_SIZE + 28 }}
+      title={tooltip}
+    >
+      <input
+        type="checkbox"
+        className="h-3.5 w-3.5 rounded border-white/30 bg-transparent text-emerald-400 accent-emerald-400 focus:outline-none focus:ring-1 focus:ring-white/70"
+        checked={isInWorkbench}
+        onChange={handleChange}
+        disabled={isProcessing || !isToggleable}
+      />
+      <span className="flex-1 truncate">{itemName}</span>
+    </label>
+  );
+});
+
+CatalogItemNode.propTypes = {
+  item: PropTypes.object.isRequired,
+  terria: PropTypes.object.isRequired,
+  depth: PropTypes.number.isRequired
+};
+
+export const CatalogPanel = CatalogPanelContainer;
