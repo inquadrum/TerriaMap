@@ -248,9 +248,10 @@
   outline: 0;
 }
 .leaflet-container a {
-  color: #0078a8;
-  text-decoration: none;
-  color: #35a7c4;
+  .leaflet-container a {
+    text-decoration: none;
+    color: #35a7c4;
+  }
 }
 .leaflet-container a:visited {
   color: #35a7c4;
