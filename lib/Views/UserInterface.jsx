@@ -7,13 +7,11 @@ import SplitDirection from "terriajs-cesium/Source/Scene/SplitDirection";
 import { ContextProviders } from "terriajs/lib/ReactViews/Context";
 import { TerriaViewerWrapper } from "terriajs/lib/ReactViews/Map/TerriaViewerWrapper";
 import { terriaTheme } from "terriajs/lib/ReactViews/StandardUserInterface";
-import { BottomBar as TerriaBottomBar } from "terriajs/lib/ReactViews/Map/BottomBar";
 import { GlobalTerriaStyles } from "terriajs/lib/ReactViews/StandardUserInterface/GlobalTerriaStyles";
 import MappableMixin from "terriajs/lib/ModelMixins/MappableMixin";
 import ViewerMode, { setViewerMode } from "terriajs/lib/Models/ViewerMode";
 import { CatalogPanel } from "./CatalogPanel";
-
-const ObservedBottomBar = observer(TerriaBottomBar);
+import BottomBar from "./BottomBar/BottomBar";
 
 const controlButtonClass =
   "rounded bg-black/70 px-3 py-2 text-sm font-medium text-white shadow-md transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/70 disabled:cursor-not-allowed disabled:bg-black/40 disabled:text-white/60";
@@ -246,8 +244,8 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
       <div className="absolute inset-0 z-0 h-full w-full">
         <TerriaViewerWrapper />
       </div>
-      <div className="absolute bottom-0 left-0 ml-2 mr-2 right-0">
-        <ObservedBottomBar />
+      <div className="absolute bottom-0 left-0 right-0">
+        <BottomBar terria={terria} />
       </div>
     </ContextProviders>
   );
