@@ -2,13 +2,11 @@ import L from "leaflet";
 import { autorun, runInAction } from "mobx";
 import { observer } from "mobx-react";
 import PropTypes from "prop-types";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Cartesian2 from "terriajs-cesium/Source/Core/Cartesian2";
 import EllipsoidGeodesic from "terriajs-cesium/Source/Core/EllipsoidGeodesic";
 import isDefined from "terriajs/lib/Core/isDefined";
 import Terria from "terriajs/lib/Models/Terria";
-
-const geodesic = new EllipsoidGeodesic();
 
 const distances = [
   1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10000,
@@ -23,6 +21,7 @@ const DistanceLegendComponent = ({
 }) => {
   const [distanceLabel, setDistanceLabel] = useState();
   const [barWidth, setBarWidth] = useState(0);
+  const geodesic = useMemo(() => new EllipsoidGeodesic(), []);
 
   const updateDistanceLegendCesium = useCallback(
     (scene) => {
@@ -95,7 +94,7 @@ const DistanceLegendComponent = ({
         distance >= 1000 ? `${distance / 1000} km` : `${distance} m`
       );
     },
-    [scale, terria]
+    [geodesic, scale, terria]
   );
 
   const updateDistanceLegendLeaflet = useCallback(
