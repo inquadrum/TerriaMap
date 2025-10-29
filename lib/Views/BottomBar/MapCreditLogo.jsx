@@ -1,6 +1,6 @@
 import { observer } from "mobx-react";
 import PropTypes from "prop-types";
-import { useEffect, useRef } from "react";
+import { useMemo } from "react";
 import CreditDisplay from "terriajs-cesium/Source/Scene/CreditDisplay";
 import GlobeOrMap from "terriajs/lib/Models/GlobeOrMap";
 
@@ -23,45 +23,36 @@ const enhanceCreditHtml = (html) => {
 };
 
 export const MapCreditLogo = observer(({ currentViewer }) => {
-  const containerRef = useRef(null);
-
-  if (!currentViewer) {
-    return null;
-  }
-
-  let creditHtml = "";
-
-  if (currentViewer.type === "Leaflet") {
-    const prefix =
-      typeof currentViewer.attributionPrefix === "string"
-        ? currentViewer.attributionPrefix
-        : undefined;
-    if (!prefix) {
-      return null;
+  const creditHtml = useMemo(() => {
+    if (!currentViewer) {
+      return "";
     }
-    creditHtml = prefix;
-  } else {
-    creditHtml = CreditDisplay.cesiumCredit.html;
-  }
+
+    if (currentViewer.type === "Leaflet") {
+      const prefix =
+        typeof currentViewer.attributionPrefix === "string"
+          ? currentViewer.attributionPrefix
+          : undefined;
+      return prefix || "";
+    }
+
+    return CreditDisplay.cesiumCredit?.html || "";
+  }, [currentViewer]);
+
+  const enhancedHtml = useMemo(
+    () => (creditHtml ? enhanceCreditHtml(creditHtml) : ""),
+    [creditHtml]
+  );
 
   if (!creditHtml) {
     return null;
   }
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) {
-      return;
-    }
-    container.innerHTML = enhanceCreditHtml(creditHtml);
-  }, [creditHtml]);
-
   return (
     <div
-      ref={containerRef}
       className="flex h-10 items-center rounded border border-white/20 bg-black/70 px-3 text-sm text-white shadow-md backdrop-blur-sm"
       // eslint-disable-next-line react/no-danger
-      dangerouslySetInnerHTML={{ __html: creditHtml }}
+      dangerouslySetInnerHTML={{ __html: enhancedHtml }}
     />
   );
 });
