@@ -184,12 +184,7 @@ const BaseMapSelector = observer(({ terria }) => {
                 const isActive = baseMapItem === activeBaseMap;
                 return (
                   <button
-                    key={`base-map-${
-                      baseMapItem.uniqueId ||
-                      baseMapItem.name ||
-                      baseMap.image ||
-                      index
-                    }`}
+                    key={baseMapItem.uniqueId || `base-map-${index}`}
                     type="button"
                     onClick={(event) => handleBaseMapClick(baseMapItem, event)}
                     className={`group relative overflow-hidden rounded border ${

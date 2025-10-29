@@ -49,7 +49,9 @@ const CatalogPanelContainer = observer(({ terria }) => {
           <div className="space-y-1">
             {members.map((member, index) => (
               <CatalogNode
-                key={member.uniqueId || getName(member) || `member-${index}`}
+                key={
+                  member.uniqueId ?? `${rootGroup?.uniqueId || "root"}:${index}`
+                }
                 node={member}
                 terria={terria}
                 depth={0}
@@ -133,7 +135,7 @@ const CatalogGroupNode = observer(({ group, terria, depth }) => {
         <div className="mt-1 space-y-1">
           {group.memberModels.map((child, index) => (
             <CatalogNode
-              key={child.uniqueId || getName(child) || `child-${index}`}
+              key={child.uniqueId ?? `${group.uniqueId || "group"}:${index}`}
               node={child}
               terria={terria}
               depth={depth + 1}
