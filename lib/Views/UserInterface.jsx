@@ -246,7 +246,7 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
       <div className="absolute inset-0 z-0 h-full w-full">
         <TerriaViewerWrapper />
       </div>
-      <div className="absolute bottom-0 left-0 right-0">
+      <div className="absolute bottom-0 left-0 right-0 z-10">
         <BottomBar terria={terria} />
       </div>
     </ContextProviders>
