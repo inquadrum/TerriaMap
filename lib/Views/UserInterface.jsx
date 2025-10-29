@@ -11,6 +11,7 @@ import MappableMixin from "terriajs/lib/ModelMixins/MappableMixin";
 import ViewerMode, { setViewerMode } from "terriajs/lib/Models/ViewerMode";
 import { CatalogPanel } from "./CatalogPanel";
 import BottomBar from "./BottomBar/BottomBar";
+import NavigationBar from "./NavigationBar";
 
 const controlButtonClass =
   "rounded bg-black/70 px-3 py-2 text-sm font-medium text-white shadow-md transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/70 disabled:cursor-not-allowed disabled:bg-black/40 disabled:text-white/60";
@@ -234,6 +235,9 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
     <ContextProviders viewState={viewState} theme={mergedTheme}>
       <div className="absolute top-4 left-4 z-10">
         <CatalogPanel terria={terria} />
+      </div>
+      <div className="absolute top-1/2 right-4 z-10 -translate-y-1/2">
+        <NavigationBar terria={terria} />
       </div>
       <div className="absolute top-4 right-4 z-10 flex items-start justify-end gap-2">
         <BaseMapSelector terria={terria} />
