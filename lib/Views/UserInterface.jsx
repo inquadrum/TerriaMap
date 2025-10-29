@@ -84,9 +84,7 @@ const ViewerControls = observer(({ terria }) => {
   });
 
   const terrainButtonLabel =
-    currentViewerMode === "3d" || preferred3DMode === "3d"
-      ? "Disable Terrain"
-      : "Enable Terrain";
+    currentViewerMode === "3d" ? "Disable Terrain" : "Enable Terrain";
 
   return (
     <div className="flex gap-2">
