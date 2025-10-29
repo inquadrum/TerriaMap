@@ -63,7 +63,7 @@ export const DataAttributionLink = observer(({ terria }) => {
       <button
         type="button"
         onClick={handleOpen}
-        className="rounded bg-black/70 px-3 py-2 text-sm font-medium text-white shadow-md transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/70"
+        className="flex h-10 items-center rounded bg-black/70 px-3 text-sm font-medium text-white shadow-md transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/70"
       >
         {t("map.extraCreditLinks.credits")}
       </button>
