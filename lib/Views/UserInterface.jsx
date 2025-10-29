@@ -235,9 +235,9 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
       <div className="absolute top-4 left-4 z-10">
         <CatalogPanel terria={terria} />
       </div>
-      <div className="absolute top-4 right-4 z-10 flex flex-col items-end gap-2">
-        <ViewerControls terria={terria} />
+      <div className="absolute top-4 right-4 z-10 flex items-start justify-end gap-2">
         <BaseMapSelector terria={terria} />
+        <ViewerControls terria={terria} />
       </div>
       <div className="absolute inset-0 z-0 h-full w-full">
         <TerriaViewerWrapper />
