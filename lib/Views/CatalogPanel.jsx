@@ -9,7 +9,7 @@ import MappableMixin from "terriajs/lib/ModelMixins/MappableMixin";
 
 const INDENT_SIZE = 16;
 
-const CatalogPanelContainer = observer(({ terria }) => {
+const CatalogPanelContent = observer(({ terria }) => {
   useEffect(() => {
     let isMounted = true;
     const loadRoot = async () => {
@@ -64,7 +64,7 @@ const CatalogPanelContainer = observer(({ terria }) => {
   );
 });
 
-CatalogPanelContainer.propTypes = {
+CatalogPanelContent.propTypes = {
   terria: PropTypes.object.isRequired
 };
 
@@ -221,4 +221,47 @@ CatalogItemNode.propTypes = {
   depth: PropTypes.number.isRequired
 };
 
-export const CatalogPanel = CatalogPanelContainer;
+export const CatalogPanel = ({ terria }) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const togglePanel = () => {
+    setIsOpen((value) => !value);
+  };
+
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <button
+        type="button"
+        onClick={togglePanel}
+        className="flex h-10 items-center gap-2 rounded bg-black/70 px-3 text-sm font-medium text-white shadow-md transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/70"
+        aria-expanded={isOpen}
+        aria-controls="catalog-panel"
+      >
+        <span>Data Catalogue</span>
+        <svg
+          className={`h-4 w-4 text-white/80 transition-transform ${
+            isOpen ? "rotate-180" : "rotate-0"
+          }`}
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            fillRule="evenodd"
+            d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z"
+            clipRule="evenodd"
+          />
+        </svg>
+      </button>
+      {isOpen ? (
+        <div id="catalog-panel" className="mt-2">
+          <CatalogPanelContent terria={terria} />
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+CatalogPanel.propTypes = {
+  terria: PropTypes.object.isRequired
+};
