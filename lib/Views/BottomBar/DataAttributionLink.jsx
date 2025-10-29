@@ -1,7 +1,7 @@
 import { autorun } from "mobx";
 import { observer } from "mobx-react";
 import PropTypes from "prop-types";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Terria from "terriajs/lib/Models/Terria";
 import DataAttributionModal from "./DataAttributionModal";
@@ -12,38 +12,42 @@ export const DataAttributionLink = observer(({ terria }) => {
 
   const currentViewer = terria?.currentViewer;
   const attributions = currentViewer?.attributions ?? [];
-  const searchProviders =
-    terria?.searchBarModel?.locationSearchProvidersArray ?? [];
-  const searchAttributions = searchProviders
-    .map((provider) => {
-      const atts = provider?.attributions;
-      if (!atts) {
+  const searchProviders = terria?.searchBarModel?.locationSearchProvidersArray;
+
+  const searchAttributions = useMemo(() => {
+    const providers = searchProviders ?? [];
+    return providers
+      .map((provider) => {
+        const atts = provider?.attributions;
+        if (!atts) {
+          return [];
+        }
+        if (Array.isArray(atts)) {
+          return atts.flat ? atts.flat() : atts;
+        }
         return [];
-      }
-      if (Array.isArray(atts)) {
-        return atts.flat ? atts.flat() : atts;
-      }
-      return [];
-    })
-    .flat()
-    .filter((entry) => typeof entry === "string" && entry.trim().length > 0);
+      })
+      .flat()
+      .filter((entry) => typeof entry === "string" && entry.trim().length > 0);
+  }, [searchProviders]);
 
   useEffect(() => {
     if (!currentViewer) {
       return undefined;
     }
     const disposer = autorun(() => {
-      const hasAttributions =
+      const hasViewerAttributions =
         Array.isArray(currentViewer.attributions) &&
         currentViewer.attributions.length > 0;
-      if (!hasAttributions) {
+      const hasSearchAttributions = searchAttributions.length > 0;
+      if (!hasViewerAttributions && !hasSearchAttributions) {
         setIsOpen(false);
       }
     });
     return () => {
       disposer();
     };
-  }, [currentViewer]);
+  }, [currentViewer, searchAttributions]);
 
   if (
     !currentViewer ||
