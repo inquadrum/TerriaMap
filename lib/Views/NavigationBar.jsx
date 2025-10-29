@@ -25,50 +25,55 @@ const flyToPosition = (scene, position, durationMilliseconds = 200) => {
 
   controller.enableInputs = false;
 
-  scene.tweens.add({
-    duration: durationMilliseconds / 1000,
-    easingFunction: Tween.Easing.Sinusoidal.InOut,
-    startObject: { time: 0 },
-    stopObject: { time: 1 },
-    update(value) {
-      if (scene.isDestroyed()) {
-        return;
+  try {
+    scene.tweens.add({
+      duration: durationMilliseconds / 1000,
+      easingFunction: Tween.Easing.Sinusoidal.InOut,
+      startObject: { time: 0 },
+      stopObject: { time: 1 },
+      update(value) {
+        if (scene.isDestroyed()) {
+          return;
+        }
+        camera.position.x = CesiumMath.lerp(
+          startPosition.x,
+          endPosition.x,
+          value.time
+        );
+        camera.position.y = CesiumMath.lerp(
+          startPosition.y,
+          endPosition.y,
+          value.time
+        );
+        camera.position.z = CesiumMath.lerp(
+          startPosition.z,
+          endPosition.z,
+          value.time
+        );
+      },
+      complete() {
+        if (
+          typeof controller.isDestroyed === "function" &&
+          controller.isDestroyed()
+        ) {
+          return;
+        }
+        controller.enableInputs = true;
+      },
+      cancel() {
+        if (
+          typeof controller.isDestroyed === "function" &&
+          controller.isDestroyed()
+        ) {
+          return;
+        }
+        controller.enableInputs = true;
       }
-      camera.position.x = CesiumMath.lerp(
-        startPosition.x,
-        endPosition.x,
-        value.time
-      );
-      camera.position.y = CesiumMath.lerp(
-        startPosition.y,
-        endPosition.y,
-        value.time
-      );
-      camera.position.z = CesiumMath.lerp(
-        startPosition.z,
-        endPosition.z,
-        value.time
-      );
-    },
-    complete() {
-      if (
-        typeof controller.isDestroyed === "function" &&
-        controller.isDestroyed()
-      ) {
-        return;
-      }
-      controller.enableInputs = true;
-    },
-    cancel() {
-      if (
-        typeof controller.isDestroyed === "function" &&
-        controller.isDestroyed()
-      ) {
-        return;
-      }
-      controller.enableInputs = true;
-    }
-  });
+    });
+  } catch (error) {
+    controller.enableInputs = true;
+    console.error("Failed to animate camera:", error);
+  }
 };
 
 const getCameraFocus = (scene) => {
