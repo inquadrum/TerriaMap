@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import PropTypes from "prop-types";
 import GroupMixin from "terriajs/lib/ModelMixins/GroupMixin";
@@ -153,6 +153,13 @@ CatalogGroupNode.propTypes = {
 
 const CatalogItemNode = observer(({ item, terria, depth }) => {
   const [isProcessing, setIsProcessing] = useState(false);
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
+  }, []);
   const itemName =
     (CatalogMemberMixin.isMixedInto(item) && getName(item)) ||
     item.uniqueId ||
@@ -171,7 +178,9 @@ const CatalogItemNode = observer(({ item, terria, depth }) => {
   const handleChange = async (event) => {
     event.stopPropagation();
     const shouldEnable = event.target.checked;
-    setIsProcessing(true);
+    if (aliveRef.current) {
+      setIsProcessing(true);
+    }
     try {
       if (shouldEnable) {
         const result = await terria.workbench.add(item);
@@ -179,8 +188,12 @@ const CatalogItemNode = observer(({ item, terria, depth }) => {
       } else {
         terria.workbench.remove(item);
       }
+    } catch (error) {
+      terria.raiseErrorToUser?.(error);
     } finally {
-      setIsProcessing(false);
+      if (aliveRef.current) {
+        setIsProcessing(false);
+      }
     }
   };
 
