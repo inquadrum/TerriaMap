@@ -31,6 +31,8 @@ export const LocationBar = observer(({ mouseCoords }) => {
       return;
     }
 
+    // We update the DOM directly to avoid re-rendering the entire button on every
+    // mouse move; coordinates can change dozens of times per second.
     const updateValues = () => {
       setInnerText(elevationRef, mouseCoords.elevation);
       setInnerText(longitudeRef, mouseCoords.longitude);
