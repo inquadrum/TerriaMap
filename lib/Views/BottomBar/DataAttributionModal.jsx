@@ -1,11 +1,61 @@
 import PropTypes from "prop-types";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import parseCustomHtmlToReact from "terriajs/lib/ReactViews/Custom/parseCustomHtmlToReact";
 import { parseCustomMarkdownToReactWithOptions } from "terriajs/lib/ReactViews/Custom/parseCustomMarkdownToReact";
 
 const DEFAULT_CONTAINER_ID = "map-data-attribution";
+const FOCUSABLE_SELECTORS = [
+  'a[href]:not([tabindex="-1"])',
+  'area[href]:not([tabindex="-1"])',
+  'button:not([disabled]):not([tabindex="-1"])',
+  'input:not([disabled]):not([type="hidden"]):not([tabindex="-1"])',
+  'select:not([disabled]):not([tabindex="-1"])',
+  'textarea:not([disabled]):not([tabindex="-1"])',
+  '[tabindex]:not([tabindex="-1"])',
+  '[contenteditable="true"]'
+].join(",");
+
+const isFocusableElement = (element) => {
+  if (!(element instanceof HTMLElement)) {
+    return false;
+  }
+
+  if (element.getAttribute("aria-hidden") === "true") {
+    return false;
+  }
+
+  if (element.tabIndex === -1) {
+    return false;
+  }
+
+  if ("disabled" in element && element.disabled) {
+    return false;
+  }
+
+  const rect = element.getBoundingClientRect();
+  const isVisible = rect.height > 0 || rect.width > 0;
+
+  if (!isVisible) {
+    return false;
+  }
+
+  const style =
+    typeof window !== "undefined"
+      ? window.getComputedStyle(element)
+      : { visibility: "visible" };
+  return style.visibility !== "hidden";
+};
+
+const getFocusableElements = (container) => {
+  if (!container) {
+    return [];
+  }
+  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTORS)).filter(
+    (element) => isFocusableElement(element)
+  );
+};
 
 const ensureContainer = () => {
   if (typeof document === "undefined") {
@@ -29,6 +79,58 @@ export const DataAttributionModal = ({
 }) => {
   const { t } = useTranslation();
   const titleId = useId();
+  const dialogRef = useRef(null);
+  const previouslyFocusedElementRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen || typeof document === "undefined") {
+      return undefined;
+    }
+
+    const dialogElement = dialogRef.current;
+    if (!dialogElement) {
+      return undefined;
+    }
+
+    const activeElement = document.activeElement;
+    previouslyFocusedElementRef.current =
+      activeElement instanceof HTMLElement ? activeElement : null;
+
+    const focusableElements = getFocusableElements(dialogElement);
+
+    const elementToFocus =
+      focusableElements[0] instanceof HTMLElement
+        ? focusableElements[0]
+        : dialogElement;
+    if (typeof elementToFocus?.focus === "function") {
+      elementToFocus.focus();
+    }
+
+    return () => {
+      const previouslyFocusedElement = previouslyFocusedElementRef.current;
+      if (typeof previouslyFocusedElement?.focus === "function") {
+        previouslyFocusedElement.focus();
+      }
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || typeof document === "undefined") {
+      return undefined;
+    }
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        onClose?.();
+      }
+    };
+
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) {
     return null;
   }
@@ -44,6 +146,42 @@ export const DataAttributionModal = ({
     }
   };
 
+  const handleKeyDown = (event) => {
+    if (event.key !== "Tab" || !dialogRef.current) {
+      return;
+    }
+
+    const dialogElement = dialogRef.current;
+    const focusableElements = getFocusableElements(dialogElement);
+
+    if (focusableElements.length === 0) {
+      event.preventDefault();
+      dialogElement.focus();
+      return;
+    }
+
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+    const activeElement = document.activeElement;
+    const isShiftPressed = event.shiftKey;
+
+    if (isShiftPressed) {
+      if (
+        activeElement === firstElement ||
+        !dialogElement.contains(activeElement)
+      ) {
+        event.preventDefault();
+        lastElement.focus();
+      }
+    } else if (
+      activeElement === lastElement ||
+      !dialogElement.contains(activeElement)
+    ) {
+      event.preventDefault();
+      firstElement.focus();
+    }
+  };
+
   return createPortal(
     <div
       role="presentation"
@@ -54,6 +192,9 @@ export const DataAttributionModal = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
+        ref={dialogRef}
+        onKeyDown={handleKeyDown}
         className="relative flex max-h-[80vh] w-[min(90vw,32rem)] flex-col gap-4 overflow-hidden rounded-xl border border-white/20 bg-slate-900/95 p-6 text-white shadow-2xl"
       >
         <button
