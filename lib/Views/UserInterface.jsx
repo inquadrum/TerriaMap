@@ -5,7 +5,7 @@ import PropTypes from "prop-types";
 import combine from "terriajs-cesium/Source/Core/combine";
 import SplitDirection from "terriajs-cesium/Source/Scene/SplitDirection";
 import { ContextProviders } from "terriajs/lib/ReactViews/Context";
-import { TerriaViewerWrapper } from "terriajs/lib/ReactViews/Map/TerriaViewerWrapper";
+import { TerriaViewerWrapper } from "./TerriaViewerWrapper";
 import { terriaTheme } from "terriajs/lib/ReactViews/StandardUserInterface";
 import MappableMixin from "terriajs/lib/ModelMixins/MappableMixin";
 import ViewerMode, { setViewerMode } from "terriajs/lib/Models/ViewerMode";

@@ -11,7 +11,7 @@ import isDefined from "terriajs/lib/Core/isDefined";
 import Icon, { GLYPHS } from "terriajs/lib/Styled/Icon";
 
 const baseButtonClass =
-  "flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition focus:outline-none focus:ring-2 focus:ring-white/70 hover:bg-white/20";
+  "flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition focus:outline-none focus:ring-2 focus:ring-white/70 hover:bg-white/20 disabled:cursor-not-allowed disabled:bg-white/5 disabled:text-white/40";
 
 const flyToPosition = (scene, position, durationMilliseconds = 200) => {
   const camera = scene.camera;
@@ -205,6 +205,47 @@ ZoomControl.propTypes = {
   terria: PropTypes.object.isRequired
 };
 
+const CompareControl = observer(({ terria }) => {
+  if (!terria) {
+    return null;
+  }
+
+  const canShowSplitter = !!terria.currentViewer?.canShowSplitter;
+  const isActive = !!terria.showSplitter;
+
+  const handleToggle = action(() => {
+    if (!terria?.currentViewer?.canShowSplitter) {
+      return;
+    }
+    terria.showSplitter = !terria.showSplitter;
+    terria.currentViewer?.notifyRepaintRequired?.();
+  });
+
+  return (
+    <button
+      type="button"
+      className={`${baseButtonClass} ${
+        isActive ? "bg-white/25 hover:bg-white/25" : ""
+      }`}
+      onClick={handleToggle}
+      disabled={!canShowSplitter}
+      aria-label={isActive ? "Disable compare view" : "Enable compare view"}
+      aria-pressed={isActive}
+      title="Compare views"
+    >
+      <Icon
+        glyph={isActive ? GLYPHS.splitterOn : GLYPHS.compare}
+        className="h-4 w-4"
+        style={{ fill: "white" }}
+      />
+    </button>
+  );
+});
+
+CompareControl.propTypes = {
+  terria: PropTypes.object.isRequired
+};
+
 const NavigationBar = ({ terria }) => {
   if (!terria) {
     return null;
@@ -212,6 +253,7 @@ const NavigationBar = ({ terria }) => {
 
   return (
     <nav className="flex w-10 flex-col items-center gap-3 rounded-3xl border border-white/20 bg-black/70 p-2 text-white shadow-lg backdrop-blur-sm">
+      <CompareControl terria={terria} />
       <ZoomControl terria={terria} />
     </nav>
   );
