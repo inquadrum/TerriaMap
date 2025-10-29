@@ -45,7 +45,10 @@ export const DataAttributionLink = observer(({ terria }) => {
     };
   }, [currentViewer]);
 
-  if (!currentViewer || attributions.length === 0) {
+  if (
+    !currentViewer ||
+    (attributions.length === 0 && searchAttributions.length === 0)
+  ) {
     return null;
   }
 
