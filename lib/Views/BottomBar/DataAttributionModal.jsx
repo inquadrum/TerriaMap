@@ -3,23 +3,9 @@ import { useId } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import parseCustomHtmlToReact from "terriajs/lib/ReactViews/Custom/parseCustomHtmlToReact";
+import { parseCustomMarkdownToReactWithOptions } from "terriajs/lib/ReactViews/Custom/parseCustomMarkdownToReact";
 
 const DEFAULT_CONTAINER_ID = "map-data-attribution";
-
-const escapeHtml = (value) =>
-  String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-
-const convertMarkdownLinksToHtml = (text) =>
-  String(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, label, url) => {
-    const safeUrl = escapeHtml(String(url).trim());
-    const safeLabel = escapeHtml(String(label).trim());
-    return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="underline text-sky-300 hover:text-sky-200">${safeLabel}</a>`;
-  });
 
 const ensureContainer = () => {
   if (typeof document === "undefined") {
@@ -110,9 +96,9 @@ export const DataAttributionModal = ({
                     key={`search-provider-${index}`}
                     className="marker:text-white/50"
                   >
-                    {parseCustomHtmlToReact(
-                      convertMarkdownLinksToHtml(attribution)
-                    )}
+                    {parseCustomMarkdownToReactWithOptions(attribution, {
+                      inline: true
+                    })}
                   </li>
                 ))}
               </ul>
