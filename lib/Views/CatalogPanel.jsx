@@ -90,16 +90,14 @@ const CatalogGroupNode = observer(({ group, terria, depth }) => {
   const [isOpen, setIsOpen] = useState(depth === 0);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || (group?.memberModels && group.memberModels.length > 0)) {
       return undefined;
     }
     let isActive = true;
     (async () => {
       try {
         const result = await group.loadMembers();
-        if (isActive) {
-          result.raiseError(terria);
-        }
+        if (isActive && result?.error) result.raiseError(terria);
       } catch (error) {
         if (isActive) {
           // eslint-disable-next-line no-console
