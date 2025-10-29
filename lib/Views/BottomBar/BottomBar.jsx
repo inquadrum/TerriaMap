@@ -20,7 +20,7 @@ const BottomBarComponent = ({ terria }) => {
   return (
     <div className="pointer-events-none flex w-full items-end justify-between px-3 pb-3">
       <div className="pointer-events-auto flex items-center gap-3">
-        {currentViewer ? <MapCreditLogo currentViewer={currentViewer} /> : null}
+        <MapCreditLogo currentViewer={currentViewer} />
         {hasCreditsLink ? <DataAttributionLink terria={terria} /> : null}
       </div>
       <div className="pointer-events-auto flex flex-wrap items-end justify-end gap-3">
