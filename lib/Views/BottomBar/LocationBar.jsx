@@ -45,9 +45,11 @@ export const LocationBar = observer(({ mouseCoords }) => {
     updateValues();
     if (mouseCoords.updateEvent?.addEventListener) {
       const dispose = mouseCoords.updateEvent.addEventListener(updateValues);
-      if (typeof dispose === "function") {
-        return dispose;
-      }
+      return () => {
+        if (typeof dispose === "function") {
+          dispose();
+        }
+      };
     }
   }, [mouseCoords]);
 
