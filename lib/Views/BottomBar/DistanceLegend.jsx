@@ -196,13 +196,8 @@ const DistanceLegendComponent = ({
       }
       disposer();
     };
-  }, [
-    terria,
-    scale,
-    isPrintMode,
-    updateDistanceLegendCesium,
-    updateDistanceLegendLeaflet
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [terria, scale, isPrintMode]);
 
   if (!distanceLabel || barWidth <= 0) {
     return null;
