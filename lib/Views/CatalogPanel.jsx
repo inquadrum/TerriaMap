@@ -90,7 +90,7 @@ const CatalogGroupNode = observer(({ group, terria, depth }) => {
   const [isOpen, setIsOpen] = useState(depth === 0);
 
   useEffect(() => {
-    if (!isOpen || (group?.memberModels && group.memberModels.length > 0)) {
+    if (!isOpen || group?.memberModels?.length > 0) {
       return undefined;
     }
     let isActive = true;
