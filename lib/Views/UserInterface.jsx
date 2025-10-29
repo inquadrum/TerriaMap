@@ -7,7 +7,6 @@ import SplitDirection from "terriajs-cesium/Source/Scene/SplitDirection";
 import { ContextProviders } from "terriajs/lib/ReactViews/Context";
 import { TerriaViewerWrapper } from "terriajs/lib/ReactViews/Map/TerriaViewerWrapper";
 import { terriaTheme } from "terriajs/lib/ReactViews/StandardUserInterface";
-import { GlobalTerriaStyles } from "terriajs/lib/ReactViews/StandardUserInterface/GlobalTerriaStyles";
 import MappableMixin from "terriajs/lib/ModelMixins/MappableMixin";
 import ViewerMode, { setViewerMode } from "terriajs/lib/Models/ViewerMode";
 import { CatalogPanel } from "./CatalogPanel";
@@ -233,7 +232,6 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
 
   return (
     <ContextProviders viewState={viewState} theme={mergedTheme}>
-      <GlobalTerriaStyles />
       <div className="absolute top-4 left-4 z-10">
         <CatalogPanel terria={terria} />
       </div>
