@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { useId } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import parseCustomHtmlToReact from "terriajs/lib/ReactViews/Custom/parseCustomHtmlToReact";
 
 const DEFAULT_CONTAINER_ID = "map-data-attribution";
 
@@ -90,11 +91,11 @@ export const DataAttributionModal = ({
             <ul className="space-y-2 text-sm leading-relaxed text-white/80">
               {attributions.map((attribution, index) => (
                 <li
-                  // eslint-disable-next-line react/no-danger
-                  dangerouslySetInnerHTML={{ __html: attribution }}
                   key={`data-provider-${index}`}
                   className="rounded bg-white/5 px-3 py-2"
-                />
+                >
+                  {parseCustomHtmlToReact(attribution)}
+                </li>
               ))}
             </ul>
           </section>
@@ -106,13 +107,13 @@ export const DataAttributionModal = ({
               <ul className="space-y-2 list-disc pl-5 text-sm leading-relaxed text-white/80">
                 {searchAttributions.map((attribution, index) => (
                   <li
-                    // eslint-disable-next-line react/no-danger
-                    dangerouslySetInnerHTML={{
-                      __html: convertMarkdownLinksToHtml(attribution)
-                    }}
                     key={`search-provider-${index}`}
                     className="marker:text-white/50"
-                  />
+                  >
+                    {parseCustomHtmlToReact(
+                      convertMarkdownLinksToHtml(attribution)
+                    )}
+                  </li>
                 ))}
               </ul>
             </section>
