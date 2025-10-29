@@ -12,7 +12,7 @@ const sectionClass = "flex items-center gap-1 px-3 py-1";
 
 const setInnerText = (ref, value) => {
   if (ref?.current) {
-    ref.current.innerText = value ?? "";
+    ref.current.innerText = value ?? "—";
   }
 };
 
