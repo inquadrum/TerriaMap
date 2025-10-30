@@ -1,4 +1,6 @@
 import PropTypes from "prop-types";
+import { useCallback } from "react";
+import { runInAction } from "mobx";
 import combine from "terriajs-cesium/Source/Core/combine";
 import { ContextProviders } from "terriajs/lib/ReactViews/Context";
 import { TerriaViewerWrapper } from "./TerriaViewerWrapper";
@@ -8,6 +10,8 @@ import BottomBar from "./BottomBar/BottomBar";
 import NavigationBar from "./NavigationBar";
 import BaseMapSelector from "./BaseMapSelector";
 import ViewerControls from "./ViewerControls";
+import usePickedFeatures from "./hooks/usePickedFeatures";
+import FeatureInfoPopup from "./FeatureInfo/FeatureInfoPopup";
 
 export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
   // Merge theme in order of highest priority: themeOverrides props -> theme config parameter -> default terriaTheme
@@ -15,6 +19,25 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
     themeOverrides,
     combine(terria.configParameters.theme, terriaTheme, true),
     true
+  );
+
+  const { features, isLoading, error } = usePickedFeatures(terria);
+
+  const handleCloseFeatureInfo = useCallback(() => {
+    runInAction(() => {
+      viewState.featureInfoPanelIsVisible = false;
+      viewState.terria.pickedFeatures = undefined;
+      viewState.terria.selectedFeature = undefined;
+    });
+  }, [viewState]);
+
+  const handleSelectFeature = useCallback(
+    (feature) => {
+      runInAction(() => {
+        viewState.terria.selectedFeature = feature;
+      });
+    },
+    [viewState]
   );
 
   return (
@@ -25,9 +48,20 @@ export const TerriaUserInterface = ({ terria, viewState, themeOverrides }) => {
       <div className="absolute top-1/2 right-4 z-10 -translate-y-1/2">
         <NavigationBar terria={terria} />
       </div>
-      <div className="absolute top-4 right-4 z-10 flex items-start justify-end gap-2">
-        <BaseMapSelector terria={terria} />
-        <ViewerControls terria={terria} />
+      <div className="absolute top-4 right-4 z-30 flex flex-col items-end gap-2">
+        <div className="flex items-start justify-end gap-2">
+          <BaseMapSelector terria={terria} />
+          <ViewerControls terria={terria} />
+        </div>
+        <FeatureInfoPopup
+          viewState={viewState}
+          features={features}
+          isVisible={viewState.featureInfoPanelIsVisible}
+          isLoading={isLoading}
+          error={error}
+          onClose={handleCloseFeatureInfo}
+          onSelectFeature={handleSelectFeature}
+        />
       </div>
       <div className="absolute inset-0 z-0 h-full w-full">
         <TerriaViewerWrapper />
