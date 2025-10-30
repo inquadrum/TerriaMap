@@ -5,7 +5,7 @@ import SplitDirection from "terriajs-cesium/Source/Scene/SplitDirection";
 import ViewerMode, { setViewerMode } from "terriajs/lib/Models/ViewerMode";
 
 const controlButtonClass =
-  "rounded bg-black/70 px-3 py-2 text-sm font-medium text-white shadow-md transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/70 disabled:cursor-not-allowed disabled:bg-black/40 disabled:text-white/60";
+  "flex h-10 items-center rounded bg-black/70 px-3 text-sm font-medium text-white shadow-md transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/70 disabled:cursor-not-allowed disabled:bg-black/40 disabled:text-white/60";
 
 const ViewerControls = observer(({ terria }) => {
   const mainViewer = terria?.mainViewer;
