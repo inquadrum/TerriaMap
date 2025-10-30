@@ -5,7 +5,7 @@ import PropTypes from "prop-types";
 import MappableMixin from "terriajs/lib/ModelMixins/MappableMixin";
 
 const controlButtonClass =
-  "rounded bg-black/70 px-3 py-2 text-sm font-medium text-white shadow-md transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/70 disabled:cursor-not-allowed disabled:bg-black/40 disabled:text-white/60";
+  "flex h-10 items-center gap-2 rounded bg-black/70 px-3 text-sm font-medium text-white shadow-md transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/70 disabled:cursor-not-allowed disabled:bg-black/40 disabled:text-white/60";
 
 const BaseMapSelector = observer(({ terria }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -58,8 +58,23 @@ const BaseMapSelector = observer(({ terria }) => {
         type="button"
         onClick={handleTogglePanel}
         className={controlButtonClass}
+        aria-expanded={isOpen}
       >
-        {isOpen ? "Hide Base Maps" : "Choose Base Map"}
+        <span>Base Map</span>
+        <svg
+          className={`h-4 w-4 text-white/80 transition-transform ${
+            isOpen ? "rotate-180" : "rotate-0"
+          }`}
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            fillRule="evenodd"
+            d="M5.23 7.21a.75.75 0 011.06.02L10 10.94l3.71-3.71a.75.75 0 111.06 1.06l-4.24 4.24a.75.75 0 01-1.06 0L5.21 8.29a.75.75 0 01.02-1.08z"
+            clipRule="evenodd"
+          />
+        </svg>
       </button>
       {isOpen && (
         <div className="mt-2 w-72 max-h-72 overflow-y-auto rounded border border-white/20 bg-black/80 p-4 text-white shadow-lg backdrop-blur-sm">
