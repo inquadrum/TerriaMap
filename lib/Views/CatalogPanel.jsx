@@ -15,7 +15,7 @@ import OpacityTraits from "terriajs/lib/Traits/TraitsClasses/OpacityTraits";
 
 const INDENT_SIZE = 16;
 
-const CatalogPanelContent = observer(({ terria, activeTab }) => {
+const CatalogPanelContent = observer(({ terria, activeTab, onPreview }) => {
   useEffect(() => {
     let isMounted = true;
     const loadRoot = async () => {
@@ -58,12 +58,13 @@ const CatalogPanelContent = observer(({ terria, activeTab }) => {
                 terria={terria}
                 depth={0}
                 allowSplitterControls={false}
+                onPreview={onPreview}
               />
             ))}
           </div>
         )
       ) : (
-        <LayersTab terria={terria} />
+        <LayersTab terria={terria} onPreview={onPreview} />
       )}
     </div>
   );
@@ -71,11 +72,12 @@ const CatalogPanelContent = observer(({ terria, activeTab }) => {
 
 CatalogPanelContent.propTypes = {
   terria: PropTypes.object.isRequired,
-  activeTab: PropTypes.oneOf(["data", "layers"]).isRequired
+  activeTab: PropTypes.oneOf(["data", "layers"]).isRequired,
+  onPreview: PropTypes.func
 };
 
 const CatalogNode = observer(
-  ({ node, terria, depth, allowSplitterControls }) => {
+  ({ node, terria, depth, allowSplitterControls, onPreview }) => {
     if (!node) {
       return null;
     }
@@ -87,6 +89,7 @@ const CatalogNode = observer(
           terria={terria}
           depth={depth}
           allowSplitterControls={allowSplitterControls}
+          onPreview={onPreview}
         />
       );
     }
@@ -97,6 +100,7 @@ const CatalogNode = observer(
         terria={terria}
         depth={depth}
         allowSplitterControls={allowSplitterControls}
+        onPreview={onPreview}
       />
     );
   }
@@ -106,11 +110,12 @@ CatalogNode.propTypes = {
   node: PropTypes.object.isRequired,
   terria: PropTypes.object.isRequired,
   depth: PropTypes.number.isRequired,
-  allowSplitterControls: PropTypes.bool.isRequired
+  allowSplitterControls: PropTypes.bool.isRequired,
+  onPreview: PropTypes.func
 };
 
 const CatalogGroupNode = observer(
-  ({ group, terria, depth, allowSplitterControls }) => {
+  ({ group, terria, depth, allowSplitterControls, onPreview }) => {
     const [isOpen, setIsOpen] = useState(depth === 0);
 
     useEffect(() => {
@@ -162,6 +167,7 @@ const CatalogGroupNode = observer(
                 terria={terria}
                 depth={depth + 1}
                 allowSplitterControls={allowSplitterControls}
+                onPreview={onPreview}
               />
             ))}
           </div>
@@ -175,7 +181,8 @@ CatalogGroupNode.propTypes = {
   group: PropTypes.object.isRequired,
   terria: PropTypes.object.isRequired,
   depth: PropTypes.number.isRequired,
-  allowSplitterControls: PropTypes.bool.isRequired
+  allowSplitterControls: PropTypes.bool.isRequired,
+  onPreview: PropTypes.func
 };
 
 const CatalogItemNode = observer(
@@ -185,7 +192,8 @@ const CatalogItemNode = observer(
     depth,
     allowSplitterControls,
     onTitlePointerDown,
-    onTitlePointerUp
+    onTitlePointerUp,
+    onPreview = () => {}
   }) => {
     const [isProcessing, setIsProcessing] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
@@ -338,9 +346,14 @@ const CatalogItemNode = observer(
       ? Math.round((item.opacity ?? 1) * 100)
       : 100;
 
+    const handlePreviewClick = (event) => {
+      event.stopPropagation();
+      onPreview(item);
+    };
+
     return (
       <div
-        className="rounded px-1 py-1 text-xs text-white/90"
+        className="group rounded px-1 py-1 text-xs text-white/90"
         style={{ paddingLeft: containerPadding }}
       >
         <div className="flex items-center gap-2">
@@ -387,6 +400,21 @@ const CatalogItemNode = observer(
               {itemName}
             </span>
           </label>
+          <div
+            className="ml-1 flex items-center opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100 pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto"
+            onMouseDown={(event) => event.stopPropagation()}
+            onTouchStart={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 text-sm font-semibold text-white shadow-md transition hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/70"
+              title="About data"
+              aria-label="About data"
+              onClick={handlePreviewClick}
+            >
+              ?
+            </button>
+          </div>
         </div>
         {isExpanded && showControls ? (
           <div className="mt-3 space-y-3 pl-7 pr-2">
@@ -434,12 +462,17 @@ CatalogItemNode.propTypes = {
   depth: PropTypes.number.isRequired,
   allowSplitterControls: PropTypes.bool.isRequired,
   onTitlePointerDown: PropTypes.func,
-  onTitlePointerUp: PropTypes.func
+  onTitlePointerUp: PropTypes.func,
+  onPreview: PropTypes.func
 };
 
 export const CatalogPanel = ({ terria }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("data");
+
+  const handlePreviewRequest = () => {
+    // Placeholder: About Data modal implementation will hook in here.
+  };
 
   const togglePanel = () => {
     setIsOpen((value) => !value);
@@ -502,7 +535,11 @@ export const CatalogPanel = ({ terria }) => {
                 </button>
               </div>
             </div>
-            <CatalogPanelContent terria={terria} activeTab={activeTab} />
+            <CatalogPanelContent
+              terria={terria}
+              activeTab={activeTab}
+              onPreview={handlePreviewRequest}
+            />
           </div>
         </div>
       ) : null}
@@ -514,7 +551,7 @@ CatalogPanel.propTypes = {
   terria: PropTypes.object.isRequired
 };
 
-const LayersTab = observer(({ terria }) => {
+const LayersTab = observer(({ terria, onPreview }) => {
   const items = terria.workbench?.items ? [...terria.workbench.items] : [];
   const [draggedItem, setDraggedItem] = useState(null);
   const [dragOverKey, setDragOverKey] = useState(null);
@@ -635,6 +672,7 @@ const LayersTab = observer(({ terria }) => {
             onDragLeave={handleDragLeave(itemKey)}
             onDrop={handleDropOnItem(itemKey, item)}
             onDragEnd={handleDragEnd}
+            onPreview={onPreview}
           />
         );
       })}
@@ -679,7 +717,8 @@ const LayerListItem = observer(
     onDragOver,
     onDragLeave,
     onDrop,
-    onDragEnd
+    onDragEnd,
+    onPreview
   }) => {
     const containerRef = useRef(null);
     const releaseHandlerRef = useRef(null);
@@ -771,6 +810,7 @@ const LayerListItem = observer(
             }
             disableDrag();
           }}
+          onPreview={onPreview}
         />
       </div>
     );
@@ -778,7 +818,8 @@ const LayerListItem = observer(
 );
 
 LayersTab.propTypes = {
-  terria: PropTypes.object.isRequired
+  terria: PropTypes.object.isRequired,
+  onPreview: PropTypes.func
 };
 
 LayerListItem.propTypes = {
@@ -791,5 +832,6 @@ LayerListItem.propTypes = {
   onDragOver: PropTypes.func,
   onDragLeave: PropTypes.func,
   onDrop: PropTypes.func,
-  onDragEnd: PropTypes.func
+  onDragEnd: PropTypes.func,
+  onPreview: PropTypes.func
 };
