@@ -13,6 +13,7 @@ import hasTraits from "terriajs/lib/Models/Definition/hasTraits";
 import SplitterTraits from "terriajs/lib/Traits/TraitsClasses/SplitterTraits";
 import OpacityTraits from "terriajs/lib/Traits/TraitsClasses/OpacityTraits";
 import DataPreviewModal from "./DataPreviewModal";
+import { buildCatalogPreviewSnapshot } from "../utils/buildCatalogPreviewSnapshot";
 
 const INDENT_SIZE = 16;
 
@@ -473,7 +474,7 @@ export const CatalogPanel = ({ terria }) => {
   const [previewItem, setPreviewItem] = useState(null);
 
   const handlePreviewRequest = (item) => {
-    setPreviewItem(item ?? null);
+    setPreviewItem(item ? buildCatalogPreviewSnapshot(item) : null);
   };
 
   const closePreview = () => {
@@ -551,7 +552,7 @@ export const CatalogPanel = ({ terria }) => {
       ) : null}
       <DataPreviewModal
         isOpen={Boolean(previewItem)}
-        catalogItem={previewItem}
+        previewSnapshot={previewItem ?? undefined}
         onClose={closePreview}
       />
     </div>

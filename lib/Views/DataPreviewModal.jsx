@@ -1,9 +1,6 @@
 import PropTypes from "prop-types";
-import { untracked } from "mobx";
-import { useEffect, useId, useMemo, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
-import { getName } from "terriajs/lib/ModelMixins/CatalogMemberMixin";
-import { parseCustomMarkdownToReactWithOptions } from "terriajs/lib/ReactViews/Custom/parseCustomMarkdownToReact";
 
 const DEFAULT_CONTAINER_ID = "map-data-preview";
 const FOCUSABLE_SELECTORS = [
@@ -73,47 +70,21 @@ InfoBlock.propTypes = {
   children: PropTypes.node
 };
 
-const DataPreviewModal = ({ isOpen, onClose, catalogItem, title }) => {
+const fallbackSnapshot = {
+  name: "Data",
+  type: undefined,
+  descriptionNode: null,
+  dataUrl: undefined,
+  dataSourceMetadataNode: null,
+  serviceMetadataNode: null,
+  infoSections: []
+};
+
+const DataPreviewModal = ({ isOpen, onClose, previewSnapshot, title }) => {
   const titleId = useId();
   const dialogRef = useRef(null);
   const previouslyFocusedRef = useRef(null);
-  const snapshot = useMemo(() => {
-    if (!catalogItem) {
-      return {
-        name: "Data",
-        type: undefined,
-        descriptionNode: null,
-        dataSourceMetadataNode: null,
-        serviceMetadataNode: null,
-        dataUrl: undefined,
-        infoSections: []
-      };
-    }
-    return untracked(() => ({
-      name: getName(catalogItem) ?? catalogItem?.name ?? "Data",
-      type: catalogItem?.type,
-      descriptionNode: parseCustomMarkdownToReactWithOptions(
-        catalogItem?.description,
-        { catalogItem }
-      ),
-      dataSourceMetadataNode: parseCustomMarkdownToReactWithOptions(
-        catalogItem?.dataSourceMetadata,
-        { catalogItem }
-      ),
-      serviceMetadataNode: parseCustomMarkdownToReactWithOptions(
-        catalogItem?.serviceMetadata,
-        { catalogItem }
-      ),
-      dataUrl: catalogItem?.dataUrl ?? catalogItem?.metadataUrl,
-      infoSections: (catalogItem?.info ?? []).map((section) => ({
-        name: section?.name,
-        contentNode: parseCustomMarkdownToReactWithOptions(section?.content, {
-          catalogItem
-        }),
-        show: section?.show ?? false
-      }))
-    }));
-  }, [catalogItem]);
+  const snapshot = previewSnapshot ?? fallbackSnapshot;
 
   useEffect(() => {
     if (!isOpen) {
@@ -172,7 +143,7 @@ const DataPreviewModal = ({ isOpen, onClose, catalogItem, title }) => {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen || !catalogItem) {
+  if (!isOpen || !previewSnapshot) {
     return null;
   }
 
@@ -218,9 +189,9 @@ const DataPreviewModal = ({ isOpen, onClose, catalogItem, title }) => {
             <h2 id={titleId} className="text-lg font-semibold text-white">
               {titleToRender}
             </h2>
-            {catalogItem?.type ? (
+            {snapshot.type ? (
               <p className="mt-1 text-xs uppercase tracking-wide text-white/60">
-                {catalogItem.type}
+                {snapshot.type}
               </p>
             ) : null}
           </div>
@@ -270,7 +241,7 @@ const DataPreviewModal = ({ isOpen, onClose, catalogItem, title }) => {
                   <details
                     key={`${section.name ?? "section"}-${index}`}
                     className="rounded border border-white/10 bg-white/5"
-                    open={section.show}
+                    open={section.isOpen}
                   >
                     <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-white/80">
                       {section.name ?? `Section ${index + 1}`}
@@ -312,8 +283,22 @@ const DataPreviewModal = ({ isOpen, onClose, catalogItem, title }) => {
 DataPreviewModal.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
-  catalogItem: PropTypes.object,
-  title: PropTypes.string
+  title: PropTypes.string,
+  previewSnapshot: PropTypes.shape({
+    name: PropTypes.string.isRequired,
+    type: PropTypes.string,
+    descriptionNode: PropTypes.node,
+    dataUrl: PropTypes.string,
+    dataSourceMetadataNode: PropTypes.node,
+    serviceMetadataNode: PropTypes.node,
+    infoSections: PropTypes.arrayOf(
+      PropTypes.shape({
+        name: PropTypes.string,
+        contentNode: PropTypes.node,
+        isOpen: PropTypes.bool
+      })
+    )
+  })
 };
 
 export default DataPreviewModal;
