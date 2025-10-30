@@ -13,7 +13,7 @@ import SplitterTraits from "terriajs/lib/Traits/TraitsClasses/SplitterTraits";
 
 const INDENT_SIZE = 16;
 
-const CatalogPanelContent = observer(({ terria }) => {
+const CatalogPanelContent = observer(({ terria, activeTab }) => {
   useEffect(() => {
     let isMounted = true;
     const loadRoot = async () => {
@@ -36,16 +36,12 @@ const CatalogPanelContent = observer(({ terria }) => {
   const rootGroup = terria.catalog.group;
   const members = rootGroup?.memberModels ?? [];
 
+  const showDataTab = activeTab === "data";
+
   return (
-    <div
-      className="flex w-80 flex-col overflow-hidden rounded border border-white/20 bg-black/80 text-white shadow-xl backdrop-blur-sm"
-      style={{ maxHeight: "calc(100vh - 2rem)" }}
-    >
-      <div className="border-b border-white/20 px-4 py-3 text-sm font-semibold uppercase tracking-wide text-white/80">
-        Catalog
-      </div>
-      <div className="flex-1 overflow-y-auto px-2 py-3">
-        {members.length === 0 ? (
+    <div className="flex-1 overflow-y-auto px-2 py-3">
+      {showDataTab ? (
+        members.length === 0 ? (
           <div className="px-2 text-xs text-white/60">
             No catalog members available.
           </div>
@@ -59,273 +55,303 @@ const CatalogPanelContent = observer(({ terria }) => {
                 node={member}
                 terria={terria}
                 depth={0}
+                allowSplitterControls={false}
               />
             ))}
           </div>
-        )}
-      </div>
-    </div>
-  );
-});
-
-CatalogPanelContent.propTypes = {
-  terria: PropTypes.object.isRequired
-};
-
-const CatalogNode = observer(({ node, terria, depth }) => {
-  if (!node) {
-    return null;
-  }
-
-  if (GroupMixin.isMixedInto(node)) {
-    return <CatalogGroupNode group={node} terria={terria} depth={depth} />;
-  }
-
-  return <CatalogItemNode item={node} terria={terria} depth={depth} />;
-});
-
-CatalogNode.propTypes = {
-  node: PropTypes.object.isRequired,
-  terria: PropTypes.object.isRequired,
-  depth: PropTypes.number.isRequired
-};
-
-const CatalogGroupNode = observer(({ group, terria, depth }) => {
-  const [isOpen, setIsOpen] = useState(depth === 0);
-
-  useEffect(() => {
-    if (!isOpen || group?.memberModels?.length > 0) {
-      return undefined;
-    }
-    let isActive = true;
-    (async () => {
-      try {
-        const result = await group.loadMembers();
-        if (isActive && result?.error) result.raiseError(terria);
-      } catch (error) {
-        if (isActive) {
-          // eslint-disable-next-line no-console
-          console.error(`Failed to load group ${getName(group)}`, error);
-        }
-      }
-    })();
-    return () => {
-      isActive = false;
-    };
-  }, [group, terria, isOpen]);
-
-  const groupName =
-    (CatalogMemberMixin.isMixedInto(group) && getName(group)) ||
-    group.uniqueId ||
-    "Unnamed group";
-
-  const handleToggle = () => setIsOpen((value) => !value);
-
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={handleToggle}
-        className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm font-medium text-white/90 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/60"
-        style={{ paddingLeft: depth * INDENT_SIZE + 4 }}
-        aria-expanded={isOpen}
-      >
-        <span className="text-xs text-white/60">{isOpen ? "▾" : "▸"}</span>
-        <span className="truncate">{groupName}</span>
-      </button>
-      {isOpen && (
-        <div className="mt-1 space-y-1">
-          {(group.memberModels ?? []).map((child, index) => (
-            <CatalogNode
-              key={child.uniqueId ?? `${group.uniqueId || "group"}:${index}`}
-              node={child}
-              terria={terria}
-              depth={depth + 1}
-            />
-          ))}
-        </div>
+        )
+      ) : (
+        <LayersTab terria={terria} />
       )}
     </div>
   );
 });
 
+CatalogPanelContent.propTypes = {
+  terria: PropTypes.object.isRequired,
+  activeTab: PropTypes.oneOf(["data", "layers"]).isRequired
+};
+
+const CatalogNode = observer(
+  ({ node, terria, depth, allowSplitterControls }) => {
+    if (!node) {
+      return null;
+    }
+
+    if (GroupMixin.isMixedInto(node)) {
+      return (
+        <CatalogGroupNode
+          group={node}
+          terria={terria}
+          depth={depth}
+          allowSplitterControls={allowSplitterControls}
+        />
+      );
+    }
+
+    return (
+      <CatalogItemNode
+        item={node}
+        terria={terria}
+        depth={depth}
+        allowSplitterControls={allowSplitterControls}
+      />
+    );
+  }
+);
+
+CatalogNode.propTypes = {
+  node: PropTypes.object.isRequired,
+  terria: PropTypes.object.isRequired,
+  depth: PropTypes.number.isRequired,
+  allowSplitterControls: PropTypes.bool.isRequired
+};
+
+const CatalogGroupNode = observer(
+  ({ group, terria, depth, allowSplitterControls }) => {
+    const [isOpen, setIsOpen] = useState(depth === 0);
+
+    useEffect(() => {
+      if (!isOpen || group?.memberModels?.length > 0) {
+        return undefined;
+      }
+      let isActive = true;
+      (async () => {
+        try {
+          const result = await group.loadMembers();
+          if (isActive && result?.error) result.raiseError(terria);
+        } catch (error) {
+          if (isActive) {
+            // eslint-disable-next-line no-console
+            console.error(`Failed to load group ${getName(group)}`, error);
+          }
+        }
+      })();
+      return () => {
+        isActive = false;
+      };
+    }, [group, terria, isOpen]);
+
+    const groupName =
+      (CatalogMemberMixin.isMixedInto(group) && getName(group)) ||
+      group.uniqueId ||
+      "Unnamed group";
+
+    const handleToggle = () => setIsOpen((value) => !value);
+
+    return (
+      <div>
+        <button
+          type="button"
+          onClick={handleToggle}
+          className="flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm font-medium text-white/90 hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-white/60"
+          style={{ paddingLeft: depth * INDENT_SIZE + 4 }}
+          aria-expanded={isOpen}
+        >
+          <span className="text-xs text-white/60">{isOpen ? "▾" : "▸"}</span>
+          <span className="truncate">{groupName}</span>
+        </button>
+        {isOpen && (
+          <div className="mt-1 space-y-1">
+            {(group.memberModels ?? []).map((child, index) => (
+              <CatalogNode
+                key={child.uniqueId ?? `${group.uniqueId || "group"}:${index}`}
+                node={child}
+                terria={terria}
+                depth={depth + 1}
+                allowSplitterControls={allowSplitterControls}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+);
+
 CatalogGroupNode.propTypes = {
   group: PropTypes.object.isRequired,
   terria: PropTypes.object.isRequired,
-  depth: PropTypes.number.isRequired
+  depth: PropTypes.number.isRequired,
+  allowSplitterControls: PropTypes.bool.isRequired
 };
 
-const CatalogItemNode = observer(({ item, terria, depth }) => {
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const aliveRef = useRef(true);
+const CatalogItemNode = observer(
+  ({ item, terria, depth, allowSplitterControls }) => {
+    const [isProcessing, setIsProcessing] = useState(false);
+    const [isExpanded, setIsExpanded] = useState(false);
+    const aliveRef = useRef(true);
 
-  useEffect(() => {
-    aliveRef.current = true;
-    return () => {
-      aliveRef.current = false;
+    useEffect(() => {
+      aliveRef.current = true;
+      return () => {
+        aliveRef.current = false;
+      };
+    }, []);
+
+    const itemName =
+      (CatalogMemberMixin.isMixedInto(item) && getName(item)) ||
+      item.uniqueId ||
+      "Unnamed item";
+
+    const isInWorkbench = terria.workbench.contains(item);
+    const isToggleable = MappableMixin.isMixedInto(item);
+    const tooltip = !isToggleable
+      ? "This item cannot be displayed on the map."
+      : undefined;
+
+    const splitterGloballyDisabled =
+      item?.terria?.configParameters?.disableSplitter ?? false;
+    const supportsSplitter =
+      isToggleable &&
+      hasTraits(item, SplitterTraits, "splitDirection") &&
+      !item.disableSplitter &&
+      !splitterGloballyDisabled;
+
+    const canShowSplitterControls =
+      allowSplitterControls && supportsSplitter && terria.showSplitter;
+    const currentSplitDirection = supportsSplitter
+      ? item.splitDirection ?? SplitDirection.NONE
+      : SplitDirection.NONE;
+
+    useEffect(() => {
+      if (!canShowSplitterControls && isExpanded) {
+        setIsExpanded(false);
+      }
+    }, [canShowSplitterControls, isExpanded]);
+
+    const labelClassName = `flex flex-1 cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-white/90 hover:bg-white/10 ${
+      isProcessing ? "opacity-70" : ""
+    }`;
+
+    const handleChange = async (event) => {
+      event.stopPropagation();
+      const shouldEnable = event.target.checked;
+      if (aliveRef.current) {
+        setIsProcessing(true);
+      }
+      try {
+        if (shouldEnable) {
+          const result = await terria.workbench.add(item);
+          result?.raiseError?.(terria);
+        } else {
+          terria.workbench.remove(item);
+        }
+      } catch (error) {
+        terria.raiseErrorToUser?.(error);
+      } finally {
+        if (aliveRef.current) {
+          setIsProcessing(false);
+        }
+      }
     };
-  }, []);
 
-  const itemName =
-    (CatalogMemberMixin.isMixedInto(item) && getName(item)) ||
-    item.uniqueId ||
-    "Unnamed item";
-
-  const isInWorkbench = terria.workbench.contains(item);
-  const isToggleable = MappableMixin.isMixedInto(item);
-  const tooltip = !isToggleable
-    ? "This item cannot be displayed on the map."
-    : undefined;
-
-  const splitterGloballyDisabled =
-    item?.terria?.configParameters?.disableSplitter ?? false;
-  const supportsSplitter =
-    isToggleable &&
-    hasTraits(item, SplitterTraits, "splitDirection") &&
-    !item.disableSplitter &&
-    !splitterGloballyDisabled;
-
-  const canShowSplitterControls = supportsSplitter && terria.showSplitter;
-  const currentSplitDirection = supportsSplitter
-    ? item.splitDirection ?? SplitDirection.NONE
-    : SplitDirection.NONE;
-
-  useEffect(() => {
-    if (!canShowSplitterControls && isExpanded) {
-      setIsExpanded(false);
-    }
-  }, [canShowSplitterControls, isExpanded]);
-
-  const labelClassName = `flex flex-1 cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-white/90 hover:bg-white/10 ${
-    isProcessing ? "opacity-70" : ""
-  }`;
-
-  const handleChange = async (event) => {
-    event.stopPropagation();
-    const shouldEnable = event.target.checked;
-    if (aliveRef.current) {
-      setIsProcessing(true);
-    }
-    try {
-      if (shouldEnable) {
-        const result = await terria.workbench.add(item);
-        result?.raiseError?.(terria);
-      } else {
-        terria.workbench.remove(item);
+    const handleSplitSelection = async (direction) => {
+      if (!supportsSplitter) {
+        return;
       }
-    } catch (error) {
-      terria.raiseErrorToUser?.(error);
-    } finally {
       if (aliveRef.current) {
-        setIsProcessing(false);
+        setIsProcessing(true);
       }
-    }
-  };
-
-  const handleSplitSelection = async (direction) => {
-    if (!supportsSplitter) {
-      return;
-    }
-    if (aliveRef.current) {
-      setIsProcessing(true);
-    }
-    try {
-      item.setTrait(CommonStrata.user, "splitDirection", direction);
-      if (!isInWorkbench) {
-        const result = await terria.workbench.add(item);
-        result?.raiseError?.(terria);
+      try {
+        item.setTrait(CommonStrata.user, "splitDirection", direction);
+        if (!isInWorkbench) {
+          const result = await terria.workbench.add(item);
+          result?.raiseError?.(terria);
+        }
+      } catch (error) {
+        terria.raiseErrorToUser?.(error);
+      } finally {
+        if (aliveRef.current) {
+          setIsProcessing(false);
+        }
       }
-    } catch (error) {
-      terria.raiseErrorToUser?.(error);
-    } finally {
-      if (aliveRef.current) {
-        setIsProcessing(false);
+    };
+
+    const toggleExpanded = (event) => {
+      event?.stopPropagation();
+      if (canShowSplitterControls) {
+        setIsExpanded((value) => !value);
       }
-    }
-  };
+    };
 
-  const toggleExpanded = (event) => {
-    event?.stopPropagation();
-    if (canShowSplitterControls) {
-      setIsExpanded((value) => !value);
-    }
-  };
+    const containerPadding = depth * INDENT_SIZE + 4;
+    const splitButtonBaseClass =
+      "flex-1 rounded border px-2 py-1 text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-white/70";
 
-  const containerPadding = depth * INDENT_SIZE + 4;
-  const splitButtonBaseClass =
-    "flex-1 rounded border px-2 py-1 text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-white/70";
+    const renderSplitButton = (label, direction) => {
+      const isActive = currentSplitDirection === direction;
+      const activeClasses = isActive
+        ? "border-white/60 bg-white/30 text-white"
+        : "border-white/20 bg-white/10 text-white/80 hover:bg-white/15";
+      return (
+        <button
+          key={label}
+          type="button"
+          className={`${splitButtonBaseClass} ${activeClasses}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            handleSplitSelection(direction);
+          }}
+          disabled={isProcessing}
+        >
+          {label}
+        </button>
+      );
+    };
 
-  const renderSplitButton = (label, direction) => {
-    const isActive = currentSplitDirection === direction;
-    const activeClasses = isActive
-      ? "border-white/60 bg-white/30 text-white"
-      : "border-white/20 bg-white/10 text-white/80 hover:bg-white/15";
     return (
-      <button
-        key={label}
-        type="button"
-        className={`${splitButtonBaseClass} ${activeClasses}`}
-        onClick={(event) => {
-          event.stopPropagation();
-          handleSplitSelection(direction);
-        }}
-        disabled={isProcessing}
+      <div
+        className="rounded px-1 py-1 text-xs text-white/90"
+        style={{ paddingLeft: containerPadding }}
       >
-        {label}
-      </button>
-    );
-  };
-
-  return (
-    <div
-      className="rounded px-1 py-1 text-xs text-white/90"
-      style={{ paddingLeft: containerPadding }}
-    >
-      <div className="flex items-center gap-2">
-        {canShowSplitterControls ? (
-          <button
-            type="button"
-            onClick={toggleExpanded}
-            className="flex h-5 w-5 items-center justify-center rounded text-[10px] text-white/60 transition hover:bg-white/10 focus:outline-none focus:ring-1 focus:ring-white/60"
-            aria-label={isExpanded ? "Collapse controls" : "Expand controls"}
-            aria-expanded={isExpanded}
-          >
-            {isExpanded ? "▾" : "▸"}
-          </button>
-        ) : (
-          <span className="w-5" />
-        )}
-        <label className={labelClassName} title={tooltip}>
-          <input
-            type="checkbox"
-            className="h-3.5 w-3.5 rounded border-white/30 bg-transparent text-emerald-400 accent-emerald-400 focus:outline-none focus:ring-1 focus:ring-white/70"
-            checked={isInWorkbench}
-            onChange={handleChange}
-            disabled={isProcessing || !isToggleable}
-          />
-          <span className="flex-1 truncate">{itemName}</span>
-        </label>
-      </div>
-      {isExpanded && canShowSplitterControls ? (
-        <div className="mt-2 flex gap-2 pl-7">
-          {renderSplitButton("Left", SplitDirection.LEFT)}
-          {renderSplitButton("Both", SplitDirection.NONE)}
-          {renderSplitButton("Right", SplitDirection.RIGHT)}
+        <div className="flex items-center gap-2">
+          {canShowSplitterControls ? (
+            <button
+              type="button"
+              onClick={toggleExpanded}
+              className="flex h-5 w-5 items-center justify-center rounded text-[10px] text-white/60 transition hover:bg-white/10 focus:outline-none focus:ring-1 focus:ring-white/60"
+              aria-label={isExpanded ? "Collapse controls" : "Expand controls"}
+              aria-expanded={isExpanded}
+            >
+              {isExpanded ? "▾" : "▸"}
+            </button>
+          ) : (
+            <span className="w-5" />
+          )}
+          <label className={labelClassName} title={tooltip}>
+            <input
+              type="checkbox"
+              className="h-3.5 w-3.5 rounded border-white/30 bg-transparent text-emerald-400 accent-emerald-400 focus:outline-none focus:ring-1 focus:ring-white/70"
+              checked={isInWorkbench}
+              onChange={handleChange}
+              disabled={isProcessing || !isToggleable}
+            />
+            <span className="flex-1 truncate">{itemName}</span>
+          </label>
         </div>
-      ) : null}
-    </div>
-  );
-});
+        {isExpanded && canShowSplitterControls ? (
+          <div className="mt-2 flex gap-2 pl-7">
+            {renderSplitButton("Left", SplitDirection.LEFT)}
+            {renderSplitButton("Both", SplitDirection.NONE)}
+            {renderSplitButton("Right", SplitDirection.RIGHT)}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+);
 
 CatalogItemNode.propTypes = {
   item: PropTypes.object.isRequired,
   terria: PropTypes.object.isRequired,
-  depth: PropTypes.number.isRequired
+  depth: PropTypes.number.isRequired,
+  allowSplitterControls: PropTypes.bool.isRequired
 };
 
 export const CatalogPanel = ({ terria }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("data");
 
   const togglePanel = () => {
     setIsOpen((value) => !value);
@@ -358,7 +384,38 @@ export const CatalogPanel = ({ terria }) => {
       </button>
       {isOpen ? (
         <div id="catalog-panel" className="mt-2">
-          <CatalogPanelContent terria={terria} />
+          <div
+            className="flex w-80 flex-col overflow-hidden rounded border border-white/20 bg-black/80 text-white shadow-xl backdrop-blur-sm"
+            style={{ maxHeight: "calc(100vh - 2rem)" }}
+          >
+            <div className="border-b border-white/20 px-2">
+              <div className="grid grid-cols-2 gap-1 py-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("data")}
+                  className={`rounded px-3 py-2 text-xs font-semibold uppercase tracking-wide transition focus:outline-none focus:ring-2 focus:ring-white/60 ${
+                    activeTab === "data"
+                      ? "bg-white/25 text-white"
+                      : "bg-white/10 text-white/70 hover:bg-white/15"
+                  }`}
+                >
+                  Data
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("layers")}
+                  className={`rounded px-3 py-2 text-xs font-semibold uppercase tracking-wide transition focus:outline-none focus:ring-2 focus:ring-white/60 ${
+                    activeTab === "layers"
+                      ? "bg-white/25 text-white"
+                      : "bg-white/10 text-white/70 hover:bg-white/15"
+                  }`}
+                >
+                  Layers
+                </button>
+              </div>
+            </div>
+            <CatalogPanelContent terria={terria} activeTab={activeTab} />
+          </div>
         </div>
       ) : null}
     </div>
@@ -366,5 +423,35 @@ export const CatalogPanel = ({ terria }) => {
 };
 
 CatalogPanel.propTypes = {
+  terria: PropTypes.object.isRequired
+};
+
+const LayersTab = observer(({ terria }) => {
+  const items = terria.workbench?.items ? [...terria.workbench.items] : [];
+
+  if (items.length === 0) {
+    return (
+      <div className="px-2 text-xs text-white/60">
+        No layers are currently enabled.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {items.map((item) => (
+        <CatalogItemNode
+          key={item.uniqueId || getName(item) || item.name}
+          item={item}
+          terria={terria}
+          depth={0}
+          allowSplitterControls
+        />
+      ))}
+    </div>
+  );
+});
+
+LayersTab.propTypes = {
   terria: PropTypes.object.isRequired
 };
