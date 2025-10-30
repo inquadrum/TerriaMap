@@ -1,3 +1,4 @@
+import { runInAction } from "mobx";
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import PropTypes from "prop-types";
@@ -10,6 +11,7 @@ import MappableMixin from "terriajs/lib/ModelMixins/MappableMixin";
 import CommonStrata from "terriajs/lib/Models/Definition/CommonStrata";
 import hasTraits from "terriajs/lib/Models/Definition/hasTraits";
 import SplitterTraits from "terriajs/lib/Traits/TraitsClasses/SplitterTraits";
+import OpacityTraits from "terriajs/lib/Traits/TraitsClasses/OpacityTraits";
 
 const INDENT_SIZE = 16;
 
@@ -177,7 +179,14 @@ CatalogGroupNode.propTypes = {
 };
 
 const CatalogItemNode = observer(
-  ({ item, terria, depth, allowSplitterControls }) => {
+  ({
+    item,
+    terria,
+    depth,
+    allowSplitterControls,
+    onTitlePointerDown,
+    onTitlePointerUp
+  }) => {
     const [isProcessing, setIsProcessing] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
     const aliveRef = useRef(true);
@@ -208,17 +217,29 @@ const CatalogItemNode = observer(
       !item.disableSplitter &&
       !splitterGloballyDisabled;
 
-    const canShowSplitterControls =
+    const showSplitterButtons =
       allowSplitterControls && supportsSplitter && terria.showSplitter;
+
+    const hasOpacityTrait = hasTraits(item, OpacityTraits, "opacity");
+    const opacityControlDisabled =
+      hasTraits(item, OpacityTraits, "disableOpacityControl") &&
+      item.disableOpacityControl;
+    const showOpacityControl =
+      allowSplitterControls && hasOpacityTrait && !opacityControlDisabled;
+
+    const showControls = allowSplitterControls
+      ? showSplitterButtons || showOpacityControl
+      : false;
+
     const currentSplitDirection = supportsSplitter
       ? item.splitDirection ?? SplitDirection.NONE
       : SplitDirection.NONE;
 
     useEffect(() => {
-      if (!canShowSplitterControls && isExpanded) {
+      if (!showControls && isExpanded) {
         setIsExpanded(false);
       }
-    }, [canShowSplitterControls, isExpanded]);
+    }, [showControls, isExpanded]);
 
     const labelClassName = `flex flex-1 cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-white/90 hover:bg-white/10 ${
       isProcessing ? "opacity-70" : ""
@@ -268,9 +289,22 @@ const CatalogItemNode = observer(
       }
     };
 
+    const handleOpacityChange = (event) => {
+      if (!showOpacityControl) {
+        return;
+      }
+      const value = Number(event.target.value);
+      if (Number.isNaN(value)) {
+        return;
+      }
+      runInAction(() => {
+        item.setTrait(CommonStrata.user, "opacity", value / 100);
+      });
+    };
+
     const toggleExpanded = (event) => {
       event?.stopPropagation();
-      if (canShowSplitterControls) {
+      if (showControls) {
         setIsExpanded((value) => !value);
       }
     };
@@ -300,25 +334,27 @@ const CatalogItemNode = observer(
       );
     };
 
+    const opacityPercent = hasOpacityTrait
+      ? Math.round((item.opacity ?? 1) * 100)
+      : 100;
+
     return (
       <div
         className="rounded px-1 py-1 text-xs text-white/90"
         style={{ paddingLeft: containerPadding }}
       >
         <div className="flex items-center gap-2">
-          {canShowSplitterControls ? (
-            <button
-              type="button"
-              onClick={toggleExpanded}
-              className="flex h-5 w-5 items-center justify-center rounded text-[10px] text-white/60 transition hover:bg-white/10 focus:outline-none focus:ring-1 focus:ring-white/60"
-              aria-label={isExpanded ? "Collapse controls" : "Expand controls"}
-              aria-expanded={isExpanded}
-            >
-              {isExpanded ? "▾" : "▸"}
-            </button>
-          ) : (
-            <span className="w-5" />
-          )}
+          <button
+            type="button"
+            onClick={toggleExpanded}
+            className={`flex h-5 w-5 items-center justify-center rounded text-[10px] text-white/60 transition hover:bg-white/10 focus:outline-none focus:ring-1 focus:ring-white/60 ${
+              showControls ? "" : "opacity-50"
+            }`}
+            aria-label={isExpanded ? "Collapse controls" : "Expand controls"}
+            aria-expanded={isExpanded}
+          >
+            {isExpanded ? "▾" : "▸"}
+          </button>
           <label className={labelClassName} title={tooltip}>
             <input
               type="checkbox"
@@ -327,14 +363,64 @@ const CatalogItemNode = observer(
               onChange={handleChange}
               disabled={isProcessing || !isToggleable}
             />
-            <span className="flex-1 truncate">{itemName}</span>
+            <span
+              className="flex-1 truncate"
+              onMouseDown={(event) => {
+                if (event.button !== 0) {
+                  return;
+                }
+                onTitlePointerDown?.(event);
+              }}
+              onMouseUp={(event) => {
+                if (event.button !== 0) {
+                  return;
+                }
+                onTitlePointerUp?.(event);
+              }}
+              onTouchStart={(event) => {
+                onTitlePointerDown?.(event);
+              }}
+              onTouchEnd={(event) => {
+                onTitlePointerUp?.(event);
+              }}
+            >
+              {itemName}
+            </span>
           </label>
         </div>
-        {isExpanded && canShowSplitterControls ? (
-          <div className="mt-2 flex gap-2 pl-7">
-            {renderSplitButton("Left", SplitDirection.LEFT)}
-            {renderSplitButton("Both", SplitDirection.NONE)}
-            {renderSplitButton("Right", SplitDirection.RIGHT)}
+        {isExpanded && showControls ? (
+          <div className="mt-3 space-y-3 pl-7 pr-2">
+            {showSplitterButtons ? (
+              <div className="flex gap-2">
+                {renderSplitButton("Left", SplitDirection.LEFT)}
+                {renderSplitButton("Both", SplitDirection.NONE)}
+                {renderSplitButton("Right", SplitDirection.RIGHT)}
+              </div>
+            ) : null}
+            {showOpacityControl ? (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between text-[11px] uppercase tracking-wide text-white/70">
+                  <span>Opacity</span>
+                  <span>{opacityPercent}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={opacityPercent}
+                  onChange={handleOpacityChange}
+                  className="w-full accent-emerald-400"
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onTouchStart={(event) => event.stopPropagation()}
+                  onDragStart={(event) => {
+                    event.stopPropagation();
+                    event.preventDefault();
+                  }}
+                  draggable={false}
+                />
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -346,7 +432,9 @@ CatalogItemNode.propTypes = {
   item: PropTypes.object.isRequired,
   terria: PropTypes.object.isRequired,
   depth: PropTypes.number.isRequired,
-  allowSplitterControls: PropTypes.bool.isRequired
+  allowSplitterControls: PropTypes.bool.isRequired,
+  onTitlePointerDown: PropTypes.func,
+  onTitlePointerUp: PropTypes.func
 };
 
 export const CatalogPanel = ({ terria }) => {
@@ -451,6 +539,16 @@ const LayersTab = observer(({ terria }) => {
   };
 
   const handleDragStart = (item) => (event) => {
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.matches('input[type="range"]') ||
+        target.closest('input[type="range"]'))
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     setDraggedItem(item);
     setDragOverKey(null);
     if (event.dataTransfer) {
@@ -524,29 +622,20 @@ const LayersTab = observer(({ terria }) => {
     <div className="space-y-2">
       {items.map((item, index) => {
         const itemKey = getItemKey(item, index);
-        const isDragOver = dragOverKey === itemKey;
-        const isDragging = draggedItem === item;
-
         return (
-          <div
+          <LayerListItem
             key={itemKey}
-            draggable
+            item={item}
+            itemKey={itemKey}
+            terria={terria}
+            isDragOver={dragOverKey === itemKey}
+            isDragging={draggedItem === item}
             onDragStart={handleDragStart(item)}
             onDragOver={handleDragOver(itemKey, item)}
             onDragLeave={handleDragLeave(itemKey)}
             onDrop={handleDropOnItem(itemKey, item)}
             onDragEnd={handleDragEnd}
-            className={`rounded border border-transparent transition ${
-              isDragOver ? "border-white/50 bg-white/10" : ""
-            } ${isDragging ? "opacity-60" : ""}`}
-          >
-            <CatalogItemNode
-              item={item}
-              terria={terria}
-              depth={0}
-              allowSplitterControls
-            />
-          </div>
+          />
         );
       })}
       {draggedItem ? (
@@ -579,6 +668,128 @@ const LayersTab = observer(({ terria }) => {
   );
 });
 
+const LayerListItem = observer(
+  ({
+    item,
+    terria,
+    itemKey,
+    isDragOver,
+    isDragging,
+    onDragStart,
+    onDragOver,
+    onDragLeave,
+    onDrop,
+    onDragEnd
+  }) => {
+    const containerRef = useRef(null);
+    const releaseHandlerRef = useRef(null);
+
+    const removeReleaseListeners = () => {
+      if (releaseHandlerRef.current) {
+        window.removeEventListener("mouseup", releaseHandlerRef.current);
+        window.removeEventListener("touchend", releaseHandlerRef.current);
+        window.removeEventListener("touchcancel", releaseHandlerRef.current);
+        releaseHandlerRef.current = null;
+      }
+    };
+
+    const disableDrag = () => {
+      if (containerRef.current) {
+        containerRef.current.draggable = false;
+      }
+      removeReleaseListeners();
+    };
+
+    useEffect(() => {
+      return () => {
+        removeReleaseListeners();
+      };
+    }, []);
+
+    const enableDrag = () => {
+      if (containerRef.current) {
+        containerRef.current.draggable = true;
+      }
+      if (!releaseHandlerRef.current) {
+        const handler = () => {
+          disableDrag();
+        };
+        releaseHandlerRef.current = handler;
+        window.addEventListener("mouseup", handler);
+        window.addEventListener("touchend", handler);
+        window.addEventListener("touchcancel", handler);
+      }
+    };
+
+    return (
+      <div
+        ref={containerRef}
+        data-layer-item={itemKey}
+        draggable={false}
+        onMouseLeave={(event) => {
+          if (event.buttons === 0) {
+            disableDrag();
+          }
+        }}
+        onDragStart={(event) => {
+          if (!containerRef.current?.draggable) {
+            event.preventDefault();
+            return;
+          }
+          onDragStart?.(event);
+        }}
+        onDragOver={onDragOver}
+        onDragLeave={(event) => {
+          onDragLeave?.(event);
+        }}
+        onDrop={(event) => {
+          onDrop?.(event);
+          disableDrag();
+        }}
+        onDragEnd={(event) => {
+          onDragEnd?.(event);
+          disableDrag();
+        }}
+        className={`rounded border border-transparent transition ${
+          isDragOver ? "border-white/50 bg-white/10" : ""
+        } ${isDragging ? "opacity-60" : ""}`}
+      >
+        <CatalogItemNode
+          item={item}
+          terria={terria}
+          depth={0}
+          allowSplitterControls
+          onTitlePointerDown={(event) => {
+            if (event.type === "mousedown" && event.button !== 0) {
+              return;
+            }
+            enableDrag();
+          }}
+          onTitlePointerUp={(event) => {
+            if (event.type === "mouseup" && event.button !== 0) {
+              return;
+            }
+            disableDrag();
+          }}
+        />
+      </div>
+    );
+  }
+);
+
 LayersTab.propTypes = {
   terria: PropTypes.object.isRequired
+};
+
+LayerListItem.propTypes = {
+  item: PropTypes.object.isRequired,
+  terria: PropTypes.object.isRequired,
+  itemKey: PropTypes.string.isRequired,
+  isDragOver: PropTypes.bool.isRequired,
+  isDragging: PropTypes.bool.isRequired,
+  onDragStart: PropTypes.func,
+  onDragOver: PropTypes.func,
+  onDragLeave: PropTypes.func,
+  onDrop: PropTypes.func,
+  onDragEnd: PropTypes.func
 };
