@@ -49,7 +49,8 @@ export function buildCatalogPreviewSnapshot(
     const description = catalogItem?.description;
     const dataSourceMetadata = catalogItem?.dataSourceMetadata;
     const serviceMetadata = catalogItem?.serviceMetadata;
-    const dataUrl = catalogItem?.dataUrl ?? catalogItem?.metadataUrl;
+    const dataUrl =
+      catalogItem?.dataUrl ?? catalogItem?.metadataUrl ?? catalogItem?.url;
     const infoSections = (catalogItem?.info ?? []).map(
       (section: CatalogPreviewSectionInput) => ({
         name: section?.name ?? "",
@@ -69,33 +70,29 @@ export function buildCatalogPreviewSnapshot(
     };
   });
 
+  const parseIfPresent = (value?: string): ReactNode => {
+    if (typeof value !== "string") {
+      return null;
+    }
+    if (value.trim().length === 0) {
+      return null;
+    }
+    return parseCustomMarkdownToReactWithOptions(value, undefined, {
+      catalogItem
+    });
+  };
+
   return {
     name: raw.name,
     type: raw.type,
-    descriptionNode: parseCustomMarkdownToReactWithOptions(
-      raw.description,
-      undefined,
-      { catalogItem }
-    ),
+    descriptionNode: parseIfPresent(raw.description),
     dataUrl: raw.dataUrl,
-    dataSourceMetadataNode: parseCustomMarkdownToReactWithOptions(
-      raw.dataSourceMetadata,
-      undefined,
-      { catalogItem }
-    ),
-    serviceMetadataNode: parseCustomMarkdownToReactWithOptions(
-      raw.serviceMetadata,
-      undefined,
-      { catalogItem }
-    ),
+    dataSourceMetadataNode: parseIfPresent(raw.dataSourceMetadata),
+    serviceMetadataNode: parseIfPresent(raw.serviceMetadata),
     infoSections: raw.infoSections.map(
       (section: CatalogPreviewSectionInput) => ({
         name: section.name ?? "",
-        contentNode: parseCustomMarkdownToReactWithOptions(
-          section.content ?? "",
-          undefined,
-          { catalogItem }
-        ),
+        contentNode: parseIfPresent(section.content),
         isOpen: section.isOpen ?? false
       })
     )

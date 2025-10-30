@@ -117,7 +117,7 @@ const DataPreviewModal = ({ isOpen, onClose, previewSnapshot, title }) => {
     }
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        onClose?.();
+        onClose();
       }
       if (event.key === "Tab" && dialogRef.current) {
         const focusables = getFocusableElements(dialogRef.current);
@@ -143,7 +143,7 @@ const DataPreviewModal = ({ isOpen, onClose, previewSnapshot, title }) => {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen || !previewSnapshot) {
+  if (!isOpen) {
     return null;
   }
 
