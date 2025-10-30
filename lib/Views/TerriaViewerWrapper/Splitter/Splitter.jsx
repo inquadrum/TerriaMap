@@ -1,6 +1,5 @@
-import { runInAction } from "mobx";
 import { observer } from "mobx-react";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GLYPHS, StyledIcon } from "terriajs/lib/Styled/Icon";
 import { useViewState } from "terriajs/lib/ReactViews/Context";
@@ -21,12 +20,11 @@ export const Splitter = observer(({ thumbSize = 48 }) => {
 
   const { startDrag, dragUnsubscribe } = useDragHook(viewState);
 
+  const [, forceRender] = useState(0);
+
   const onResize = useCallback(() => {
-    const smallChange = viewState.terria.splitPosition < 0.5 ? 0.0001 : -0.0001;
-    runInAction(() => {
-      viewState.terria.splitPosition += smallChange;
-    });
-  }, [viewState]);
+    forceRender((tick) => tick + 1);
+  }, [forceRender]);
 
   useEffect(() => {
     window.addEventListener("resize", onResize);
