@@ -428,6 +428,8 @@ CatalogPanel.propTypes = {
 
 const LayersTab = observer(({ terria }) => {
   const items = terria.workbench?.items ? [...terria.workbench.items] : [];
+  const [draggedItem, setDraggedItem] = useState(null);
+  const [dragOverKey, setDragOverKey] = useState(null);
 
   if (items.length === 0) {
     return (
@@ -437,17 +439,142 @@ const LayersTab = observer(({ terria }) => {
     );
   }
 
+  const getItemKey = (item, index) =>
+    item.uniqueId || getName(item) || item.name || `layer-${index}`;
+
+  const findIndex = (target) =>
+    items.findIndex((candidate) => candidate === target);
+
+  const resetDragState = () => {
+    setDraggedItem(null);
+    setDragOverKey(null);
+  };
+
+  const handleDragStart = (item) => (event) => {
+    setDraggedItem(item);
+    setDragOverKey(null);
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = "move";
+      try {
+        event.dataTransfer.setData("text/plain", item.uniqueId ?? "");
+      } catch (_err) {
+        // Ignore setData errors on unsupported browsers.
+      }
+    }
+  };
+
+  const handleDragOver = (itemKey, item) => (event) => {
+    if (!draggedItem || draggedItem === item) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "move";
+    }
+    if (dragOverKey !== itemKey) {
+      setDragOverKey(itemKey);
+    }
+  };
+
+  const handleDragLeave = (itemKey) => () => {
+    if (dragOverKey === itemKey) {
+      setDragOverKey(null);
+    }
+  };
+
+  const handleDropOnItem = (itemKey, targetItem) => (event) => {
+    event.preventDefault();
+    if (!draggedItem || draggedItem === targetItem) {
+      resetDragState();
+      return;
+    }
+    const draggedIndex = findIndex(draggedItem);
+    const targetIndex = findIndex(targetItem);
+    if (draggedIndex < 0 || targetIndex < 0) {
+      resetDragState();
+      return;
+    }
+    let newIndex = targetIndex;
+    if (draggedIndex < targetIndex) {
+      newIndex = Math.max(0, targetIndex - 1);
+    }
+    terria.workbench.moveItemToIndex(draggedItem, newIndex);
+    resetDragState();
+  };
+
+  const handleDropAtEnd = (event) => {
+    event.preventDefault();
+    if (!draggedItem) {
+      return;
+    }
+    const draggedIndex = findIndex(draggedItem);
+    if (draggedIndex < 0) {
+      resetDragState();
+      return;
+    }
+    terria.workbench.moveItemToIndex(draggedItem, items.length - 1);
+    resetDragState();
+  };
+
+  const handleDragEnd = () => {
+    resetDragState();
+  };
+
   return (
     <div className="space-y-2">
-      {items.map((item) => (
-        <CatalogItemNode
-          key={item.uniqueId || getName(item) || item.name}
-          item={item}
-          terria={terria}
-          depth={0}
-          allowSplitterControls
-        />
-      ))}
+      {items.map((item, index) => {
+        const itemKey = getItemKey(item, index);
+        const isDragOver = dragOverKey === itemKey;
+        const isDragging = draggedItem === item;
+
+        return (
+          <div
+            key={itemKey}
+            draggable
+            onDragStart={handleDragStart(item)}
+            onDragOver={handleDragOver(itemKey, item)}
+            onDragLeave={handleDragLeave(itemKey)}
+            onDrop={handleDropOnItem(itemKey, item)}
+            onDragEnd={handleDragEnd}
+            className={`rounded border border-transparent transition ${
+              isDragOver ? "border-white/50 bg-white/10" : ""
+            } ${isDragging ? "opacity-60" : ""}`}
+          >
+            <CatalogItemNode
+              item={item}
+              terria={terria}
+              depth={0}
+              allowSplitterControls
+            />
+          </div>
+        );
+      })}
+      {draggedItem ? (
+        <div
+          className={`h-6 rounded border ${
+            dragOverKey === "__bottom"
+              ? "border-white/50 bg-white/10"
+              : "border-dashed border-white/15"
+          } text-center text-[10px] uppercase tracking-wide text-white/40 transition`}
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (event.dataTransfer) {
+              event.dataTransfer.dropEffect = "move";
+            }
+            setDragOverKey("__bottom");
+          }}
+          onDragLeave={() => {
+            if (dragOverKey === "__bottom") {
+              setDragOverKey(null);
+            }
+          }}
+          onDrop={handleDropAtEnd}
+        >
+          Drop to send to back
+        </div>
+      ) : (
+        <div className="h-2" />
+      )}
     </div>
   );
 });
