@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import PropTypes from "prop-types";
+import SplitDirection from "terriajs-cesium/Source/Scene/SplitDirection";
 import GroupMixin from "terriajs/lib/ModelMixins/GroupMixin";
 import CatalogMemberMixin, {
   getName
 } from "terriajs/lib/ModelMixins/CatalogMemberMixin";
 import MappableMixin from "terriajs/lib/ModelMixins/MappableMixin";
+import CommonStrata from "terriajs/lib/Models/Definition/CommonStrata";
+import hasTraits from "terriajs/lib/Models/Definition/hasTraits";
+import SplitterTraits from "terriajs/lib/Traits/TraitsClasses/SplitterTraits";
 
 const INDENT_SIZE = 16;
 
@@ -153,13 +157,16 @@ CatalogGroupNode.propTypes = {
 
 const CatalogItemNode = observer(({ item, terria, depth }) => {
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const aliveRef = useRef(true);
+
   useEffect(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
     };
   }, []);
+
   const itemName =
     (CatalogMemberMixin.isMixedInto(item) && getName(item)) ||
     item.uniqueId ||
@@ -171,7 +178,26 @@ const CatalogItemNode = observer(({ item, terria, depth }) => {
     ? "This item cannot be displayed on the map."
     : undefined;
 
-  const labelClassName = `flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-white/90 hover:bg-white/10 ${
+  const splitterGloballyDisabled =
+    item?.terria?.configParameters?.disableSplitter ?? false;
+  const supportsSplitter =
+    isToggleable &&
+    hasTraits(item, SplitterTraits, "splitDirection") &&
+    !item.disableSplitter &&
+    !splitterGloballyDisabled;
+
+  const canShowSplitterControls = supportsSplitter && terria.showSplitter;
+  const currentSplitDirection = supportsSplitter
+    ? item.splitDirection ?? SplitDirection.NONE
+    : SplitDirection.NONE;
+
+  useEffect(() => {
+    if (!canShowSplitterControls && isExpanded) {
+      setIsExpanded(false);
+    }
+  }, [canShowSplitterControls, isExpanded]);
+
+  const labelClassName = `flex flex-1 cursor-pointer items-center gap-2 rounded px-2 py-1 text-xs text-white/90 hover:bg-white/10 ${
     isProcessing ? "opacity-70" : ""
   }`;
 
@@ -197,21 +223,98 @@ const CatalogItemNode = observer(({ item, terria, depth }) => {
     }
   };
 
+  const handleSplitSelection = async (direction) => {
+    if (!supportsSplitter) {
+      return;
+    }
+    if (aliveRef.current) {
+      setIsProcessing(true);
+    }
+    try {
+      item.setTrait(CommonStrata.user, "splitDirection", direction);
+      if (!isInWorkbench) {
+        const result = await terria.workbench.add(item);
+        result?.raiseError?.(terria);
+      }
+    } catch (error) {
+      terria.raiseErrorToUser?.(error);
+    } finally {
+      if (aliveRef.current) {
+        setIsProcessing(false);
+      }
+    }
+  };
+
+  const toggleExpanded = (event) => {
+    event?.stopPropagation();
+    if (canShowSplitterControls) {
+      setIsExpanded((value) => !value);
+    }
+  };
+
+  const containerPadding = depth * INDENT_SIZE + 4;
+  const splitButtonBaseClass =
+    "flex-1 rounded border px-2 py-1 text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-white/70";
+
+  const renderSplitButton = (label, direction) => {
+    const isActive = currentSplitDirection === direction;
+    const activeClasses = isActive
+      ? "border-white/60 bg-white/30 text-white"
+      : "border-white/20 bg-white/10 text-white/80 hover:bg-white/15";
+    return (
+      <button
+        key={label}
+        type="button"
+        className={`${splitButtonBaseClass} ${activeClasses}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          handleSplitSelection(direction);
+        }}
+        disabled={isProcessing}
+      >
+        {label}
+      </button>
+    );
+  };
+
   return (
-    <label
-      className={labelClassName}
-      style={{ paddingLeft: depth * INDENT_SIZE + 28 }}
-      title={tooltip}
+    <div
+      className="rounded px-1 py-1 text-xs text-white/90"
+      style={{ paddingLeft: containerPadding }}
     >
-      <input
-        type="checkbox"
-        className="h-3.5 w-3.5 rounded border-white/30 bg-transparent text-emerald-400 accent-emerald-400 focus:outline-none focus:ring-1 focus:ring-white/70"
-        checked={isInWorkbench}
-        onChange={handleChange}
-        disabled={isProcessing || !isToggleable}
-      />
-      <span className="flex-1 truncate">{itemName}</span>
-    </label>
+      <div className="flex items-center gap-2">
+        {canShowSplitterControls ? (
+          <button
+            type="button"
+            onClick={toggleExpanded}
+            className="flex h-5 w-5 items-center justify-center rounded text-[10px] text-white/60 transition hover:bg-white/10 focus:outline-none focus:ring-1 focus:ring-white/60"
+            aria-label={isExpanded ? "Collapse controls" : "Expand controls"}
+            aria-expanded={isExpanded}
+          >
+            {isExpanded ? "▾" : "▸"}
+          </button>
+        ) : (
+          <span className="w-5" />
+        )}
+        <label className={labelClassName} title={tooltip}>
+          <input
+            type="checkbox"
+            className="h-3.5 w-3.5 rounded border-white/30 bg-transparent text-emerald-400 accent-emerald-400 focus:outline-none focus:ring-1 focus:ring-white/70"
+            checked={isInWorkbench}
+            onChange={handleChange}
+            disabled={isProcessing || !isToggleable}
+          />
+          <span className="flex-1 truncate">{itemName}</span>
+        </label>
+      </div>
+      {isExpanded && canShowSplitterControls ? (
+        <div className="mt-2 flex gap-2 pl-7">
+          {renderSplitButton("Left", SplitDirection.LEFT)}
+          {renderSplitButton("Both", SplitDirection.NONE)}
+          {renderSplitButton("Right", SplitDirection.RIGHT)}
+        </div>
+      ) : null}
+    </div>
   );
 });
 
