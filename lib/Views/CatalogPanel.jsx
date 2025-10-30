@@ -12,6 +12,7 @@ import CommonStrata from "terriajs/lib/Models/Definition/CommonStrata";
 import hasTraits from "terriajs/lib/Models/Definition/hasTraits";
 import SplitterTraits from "terriajs/lib/Traits/TraitsClasses/SplitterTraits";
 import OpacityTraits from "terriajs/lib/Traits/TraitsClasses/OpacityTraits";
+import DataPreviewModal from "./DataPreviewModal";
 
 const INDENT_SIZE = 16;
 
@@ -469,9 +470,14 @@ CatalogItemNode.propTypes = {
 export const CatalogPanel = ({ terria }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("data");
+  const [previewItem, setPreviewItem] = useState(null);
 
-  const handlePreviewRequest = () => {
-    // Placeholder: About Data modal implementation will hook in here.
+  const handlePreviewRequest = (item) => {
+    setPreviewItem(item ?? null);
+  };
+
+  const closePreview = () => {
+    setPreviewItem(null);
   };
 
   const togglePanel = () => {
@@ -543,6 +549,11 @@ export const CatalogPanel = ({ terria }) => {
           </div>
         </div>
       ) : null}
+      <DataPreviewModal
+        isOpen={Boolean(previewItem)}
+        catalogItem={previewItem}
+        onClose={closePreview}
+      />
     </div>
   );
 };
