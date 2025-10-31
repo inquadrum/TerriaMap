@@ -1,5 +1,4 @@
 import { observer } from "mobx-react";
-import PropTypes from "prop-types";
 import React, { Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import "./global.css";
@@ -14,7 +13,7 @@ const LazyTerriaUserInterface = React.lazy(() =>
   }))
 );
 
-const Root = observer(({ themeOverrides }) => {
+const Root = observer(() => {
   const { terria, viewState, status } = terriaStore;
 
   if (status === "loading") {
@@ -23,18 +22,10 @@ const Root = observer(({ themeOverrides }) => {
 
   return (
     <Suspense fallback={<Loader />}>
-      <LazyTerriaUserInterface
-        terria={terria}
-        viewState={viewState}
-        themeOverrides={themeOverrides}
-      />
+      <LazyTerriaUserInterface terria={terria} viewState={viewState} />
     </Suspense>
   );
 });
-
-Root.propTypes = {
-  themeOverrides: PropTypes.object
-};
 
 export const renderUi = () => {
   const container = document.getElementById("ui");
