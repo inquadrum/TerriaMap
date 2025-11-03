@@ -5,6 +5,7 @@ import "./global.css";
 import "./leaflet.css";
 import { Loader } from "./Loader";
 import { terriaStore } from "./terriaStore";
+import { ViewStateProvider } from "terriajs/lib/ReactViews/Context/ViewStateContext";
 
 // Lazy load the entire TerriaUserInterface component
 const LazyTerriaUserInterface = React.lazy(() =>
@@ -22,7 +23,13 @@ const Root = observer(() => {
 
   return (
     <Suspense fallback={<Loader />}>
-      <LazyTerriaUserInterface terria={terria} viewState={viewState} />
+      {terria && viewState ? (
+        <ViewStateProvider viewState={viewState}>
+          <LazyTerriaUserInterface />
+        </ViewStateProvider>
+      ) : (
+        <Loader />
+      )}
     </Suspense>
   );
 });
