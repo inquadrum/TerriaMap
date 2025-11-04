@@ -14,11 +14,17 @@ import SplitterTraits from "terriajs/lib/Traits/TraitsClasses/SplitterTraits";
 import OpacityTraits from "terriajs/lib/Traits/TraitsClasses/OpacityTraits";
 import DataPreviewModal from "./DataPreviewModal";
 import { buildCatalogPreviewSnapshot } from "../utils/buildCatalogPreviewSnapshot";
+import { useTerria } from "./hooks/useTerria";
 
 const INDENT_SIZE = 16;
 
-const CatalogPanelContent = observer(({ terria, activeTab, onPreview }) => {
+const CatalogPanelContent = observer(({ activeTab, onPreview }) => {
+  const terria = useTerria();
+
   useEffect(() => {
+    if (!terria) {
+      return undefined;
+    }
     let isMounted = true;
     const loadRoot = async () => {
       try {
@@ -36,6 +42,10 @@ const CatalogPanelContent = observer(({ terria, activeTab, onPreview }) => {
       isMounted = false;
     };
   }, [terria]);
+
+  if (!terria) {
+    return null;
+  }
 
   const rootGroup = terria.catalog.group;
   const members = rootGroup?.memberModels ?? [];
@@ -57,7 +67,6 @@ const CatalogPanelContent = observer(({ terria, activeTab, onPreview }) => {
                   member.uniqueId ?? `${rootGroup?.uniqueId || "root"}:${index}`
                 }
                 node={member}
-                terria={terria}
                 depth={0}
                 allowSplitterControls={false}
                 onPreview={onPreview}
@@ -66,20 +75,19 @@ const CatalogPanelContent = observer(({ terria, activeTab, onPreview }) => {
           </div>
         )
       ) : (
-        <LayersTab terria={terria} onPreview={onPreview} />
+        <LayersTab onPreview={onPreview} />
       )}
     </div>
   );
 });
 
 CatalogPanelContent.propTypes = {
-  terria: PropTypes.object.isRequired,
   activeTab: PropTypes.oneOf(["data", "layers"]).isRequired,
   onPreview: PropTypes.func
 };
 
 const CatalogNode = observer(
-  ({ node, terria, depth, allowSplitterControls, onPreview }) => {
+  ({ node, depth, allowSplitterControls, onPreview }) => {
     if (!node) {
       return null;
     }
@@ -88,7 +96,6 @@ const CatalogNode = observer(
       return (
         <CatalogGroupNode
           group={node}
-          terria={terria}
           depth={depth}
           allowSplitterControls={allowSplitterControls}
           onPreview={onPreview}
@@ -99,7 +106,6 @@ const CatalogNode = observer(
     return (
       <CatalogItemNode
         item={node}
-        terria={terria}
         depth={depth}
         allowSplitterControls={allowSplitterControls}
         onPreview={onPreview}
@@ -110,18 +116,18 @@ const CatalogNode = observer(
 
 CatalogNode.propTypes = {
   node: PropTypes.object.isRequired,
-  terria: PropTypes.object.isRequired,
   depth: PropTypes.number.isRequired,
   allowSplitterControls: PropTypes.bool.isRequired,
   onPreview: PropTypes.func
 };
 
 const CatalogGroupNode = observer(
-  ({ group, terria, depth, allowSplitterControls, onPreview }) => {
+  ({ group, depth, allowSplitterControls, onPreview }) => {
+    const terria = useTerria();
     const [isOpen, setIsOpen] = useState(depth === 0);
 
     useEffect(() => {
-      if (!isOpen || group?.memberModels?.length > 0) {
+      if (!terria || !isOpen || group?.memberModels?.length > 0) {
         return undefined;
       }
       let isActive = true;
@@ -166,7 +172,6 @@ const CatalogGroupNode = observer(
               <CatalogNode
                 key={child.uniqueId ?? `${group.uniqueId || "group"}:${index}`}
                 node={child}
-                terria={terria}
                 depth={depth + 1}
                 allowSplitterControls={allowSplitterControls}
                 onPreview={onPreview}
@@ -181,7 +186,6 @@ const CatalogGroupNode = observer(
 
 CatalogGroupNode.propTypes = {
   group: PropTypes.object.isRequired,
-  terria: PropTypes.object.isRequired,
   depth: PropTypes.number.isRequired,
   allowSplitterControls: PropTypes.bool.isRequired,
   onPreview: PropTypes.func
@@ -190,13 +194,13 @@ CatalogGroupNode.propTypes = {
 const CatalogItemNode = observer(
   ({
     item,
-    terria,
     depth,
     allowSplitterControls,
     onTitlePointerDown,
     onTitlePointerUp,
     onPreview = () => {}
   }) => {
+    const terria = useTerria();
     const [isProcessing, setIsProcessing] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
     const aliveRef = useRef(true);
@@ -213,7 +217,7 @@ const CatalogItemNode = observer(
       item.uniqueId ||
       "Unnamed item";
 
-    const isInWorkbench = terria.workbench.contains(item);
+    const isInWorkbench = terria ? terria.workbench.contains(item) : false;
     const isToggleable = MappableMixin.isMixedInto(item);
     const tooltip = !isToggleable
       ? "This item cannot be displayed on the map."
@@ -228,7 +232,7 @@ const CatalogItemNode = observer(
       !splitterGloballyDisabled;
 
     const showSplitterButtons =
-      allowSplitterControls && supportsSplitter && terria.showSplitter;
+      allowSplitterControls && supportsSplitter && terria?.showSplitter;
 
     const hasOpacityTrait = hasTraits(item, OpacityTraits, "opacity");
     const opacityControlDisabled =
@@ -257,6 +261,9 @@ const CatalogItemNode = observer(
 
     const handleChange = async (event) => {
       event.stopPropagation();
+      if (!terria) {
+        return;
+      }
       const shouldEnable = event.target.checked;
       if (aliveRef.current) {
         setIsProcessing(true);
@@ -266,10 +273,10 @@ const CatalogItemNode = observer(
           const result = await terria.workbench.add(item);
           result?.raiseError?.(terria);
         } else {
-          terria.workbench.remove(item);
+          terria?.workbench.remove(item);
         }
       } catch (error) {
-        terria.raiseErrorToUser?.(error);
+        terria?.raiseErrorToUser?.(error);
       } finally {
         if (aliveRef.current) {
           setIsProcessing(false);
@@ -287,11 +294,11 @@ const CatalogItemNode = observer(
       try {
         item.setTrait(CommonStrata.user, "splitDirection", direction);
         if (!isInWorkbench) {
-          const result = await terria.workbench.add(item);
+          const result = await terria?.workbench.add(item);
           result?.raiseError?.(terria);
         }
       } catch (error) {
-        terria.raiseErrorToUser?.(error);
+        terria?.raiseErrorToUser?.(error);
       } finally {
         if (aliveRef.current) {
           setIsProcessing(false);
@@ -460,7 +467,6 @@ const CatalogItemNode = observer(
 
 CatalogItemNode.propTypes = {
   item: PropTypes.object.isRequired,
-  terria: PropTypes.object.isRequired,
   depth: PropTypes.number.isRequired,
   allowSplitterControls: PropTypes.bool.isRequired,
   onTitlePointerDown: PropTypes.func,
@@ -468,7 +474,8 @@ CatalogItemNode.propTypes = {
   onPreview: PropTypes.func
 };
 
-export const CatalogPanel = ({ terria }) => {
+export const CatalogPanel = () => {
+  const terria = useTerria();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("data");
   const [previewItem, setPreviewItem] = useState(null);
@@ -484,6 +491,10 @@ export const CatalogPanel = ({ terria }) => {
   const togglePanel = () => {
     setIsOpen((value) => !value);
   };
+
+  if (!terria) {
+    return null;
+  }
 
   return (
     <div className="flex flex-col items-start">
@@ -543,7 +554,6 @@ export const CatalogPanel = ({ terria }) => {
               </div>
             </div>
             <CatalogPanelContent
-              terria={terria}
               activeTab={activeTab}
               onPreview={handlePreviewRequest}
             />
@@ -559,16 +569,14 @@ export const CatalogPanel = ({ terria }) => {
   );
 };
 
-CatalogPanel.propTypes = {
-  terria: PropTypes.object.isRequired
-};
-
-const LayersTab = observer(({ terria, onPreview }) => {
-  const items = terria.workbench?.items ? [...terria.workbench.items] : [];
+const LayersTab = observer(({ onPreview }) => {
+  const terria = useTerria();
+  const items =
+    terria && terria.workbench?.items ? [...terria.workbench.items] : [];
   const [draggedItem, setDraggedItem] = useState(null);
   const [dragOverKey, setDragOverKey] = useState(null);
 
-  if (items.length === 0) {
+  if (!terria || items.length === 0) {
     return (
       <div className="px-2 text-xs text-white/60">
         No layers are currently enabled.
@@ -645,7 +653,7 @@ const LayersTab = observer(({ terria, onPreview }) => {
     if (draggedIndex < targetIndex) {
       newIndex = Math.max(0, targetIndex - 1);
     }
-    terria.workbench.moveItemToIndex(draggedItem, newIndex);
+    terria?.workbench.moveItemToIndex(draggedItem, newIndex);
     resetDragState();
   };
 
@@ -659,7 +667,7 @@ const LayersTab = observer(({ terria, onPreview }) => {
       resetDragState();
       return;
     }
-    terria.workbench.moveItemToIndex(draggedItem, items.length - 1);
+    terria?.workbench.moveItemToIndex(draggedItem, items.length - 1);
     resetDragState();
   };
 
@@ -676,7 +684,6 @@ const LayersTab = observer(({ terria, onPreview }) => {
             key={itemKey}
             item={item}
             itemKey={itemKey}
-            terria={terria}
             isDragOver={dragOverKey === itemKey}
             isDragging={draggedItem === item}
             onDragStart={handleDragStart(item)}
@@ -721,7 +728,6 @@ const LayersTab = observer(({ terria, onPreview }) => {
 const LayerListItem = observer(
   ({
     item,
-    terria,
     itemKey,
     isDragOver,
     isDragging,
@@ -732,6 +738,7 @@ const LayerListItem = observer(
     onDragEnd,
     onPreview
   }) => {
+    const terria = useTerria();
     const containerRef = useRef(null);
     const releaseHandlerRef = useRef(null);
 
@@ -807,7 +814,6 @@ const LayerListItem = observer(
       >
         <CatalogItemNode
           item={item}
-          terria={terria}
           depth={0}
           allowSplitterControls
           onTitlePointerDown={(event) => {
@@ -830,13 +836,11 @@ const LayerListItem = observer(
 );
 
 LayersTab.propTypes = {
-  terria: PropTypes.object.isRequired,
   onPreview: PropTypes.func
 };
 
 LayerListItem.propTypes = {
   item: PropTypes.object.isRequired,
-  terria: PropTypes.object.isRequired,
   itemKey: PropTypes.string.isRequired,
   isDragOver: PropTypes.bool.isRequired,
   isDragging: PropTypes.bool.isRequired,

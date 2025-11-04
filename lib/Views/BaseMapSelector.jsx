@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { action } from "mobx";
 import { observer } from "mobx-react";
-import PropTypes from "prop-types";
 import MappableMixin from "terriajs/lib/ModelMixins/MappableMixin";
+import { useTerria } from "./hooks/useTerria";
 
 const controlButtonClass =
   "flex h-10 items-center gap-2 rounded bg-black/70 px-3 text-sm font-medium text-white shadow-md transition hover:bg-black/80 focus:outline-none focus:ring-2 focus:ring-white/70 disabled:cursor-not-allowed disabled:bg-black/40 disabled:text-white/60";
 
-const BaseMapSelector = observer(({ terria }) => {
+const BaseMapSelector = observer(() => {
+  const terria = useTerria();
   const [isOpen, setIsOpen] = useState(false);
   const baseMaps = terria?.baseMapsModel?.baseMapItems ?? [];
   const mainViewer = terria?.mainViewer;
@@ -131,9 +132,5 @@ const BaseMapSelector = observer(({ terria }) => {
     </div>
   );
 });
-
-BaseMapSelector.propTypes = {
-  terria: PropTypes.object.isRequired
-};
 
 export default BaseMapSelector;

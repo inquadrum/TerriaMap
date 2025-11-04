@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Cartesian2 from "terriajs-cesium/Source/Core/Cartesian2";
 import EllipsoidGeodesic from "terriajs-cesium/Source/Core/EllipsoidGeodesic";
 import isDefined from "terriajs/lib/Core/isDefined";
-import Terria from "terriajs/lib/Models/Terria";
+import { useTerria } from "../hooks/useTerria";
 
 const distances = [
   1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10000,
@@ -14,11 +14,8 @@ const distances = [
   3000000, 5000000, 10000000, 20000000, 30000000, 50000000
 ];
 
-const DistanceLegendComponent = ({
-  terria,
-  scale = 1,
-  isPrintMode = false
-}) => {
+const DistanceLegendComponent = ({ scale = 1, isPrintMode = false }) => {
+  const terria = useTerria();
   const [distanceLabel, setDistanceLabel] = useState();
   const [barWidth, setBarWidth] = useState(0);
   const geodesic = useMemo(() => new EllipsoidGeodesic(), []);
@@ -215,7 +212,6 @@ const DistanceLegendComponent = ({
 };
 
 DistanceLegendComponent.propTypes = {
-  terria: PropTypes.instanceOf(Terria).isRequired,
   scale: PropTypes.number,
   isPrintMode: PropTypes.bool
 };

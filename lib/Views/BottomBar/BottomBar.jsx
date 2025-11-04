@@ -1,12 +1,12 @@
-import PropTypes from "prop-types";
 import { observer } from "mobx-react";
-import Terria from "terriajs/lib/Models/Terria";
 import LocationBar from "./LocationBar";
 import DistanceLegend from "./DistanceLegend";
 import MapCreditLogo from "./MapCreditLogo";
 import DataAttributionLink from "./DataAttributionLink";
+import { useTerria } from "../hooks/useTerria";
 
-const BottomBarComponent = ({ terria }) => {
+const BottomBarComponent = () => {
+  const terria = useTerria();
   const currentViewer = terria?.currentViewer;
   const mouseCoords = currentViewer?.mouseCoords;
 
@@ -21,18 +21,14 @@ const BottomBarComponent = ({ terria }) => {
     <div className="pointer-events-none flex w-full items-end justify-between px-3 pb-3">
       <div className="pointer-events-auto flex items-center gap-3">
         <MapCreditLogo currentViewer={currentViewer} />
-        {hasCreditsLink ? <DataAttributionLink terria={terria} /> : null}
+        {hasCreditsLink ? <DataAttributionLink /> : null}
       </div>
       <div className="pointer-events-auto flex flex-wrap items-end justify-end gap-3">
         <LocationBar mouseCoords={mouseCoords} />
-        <DistanceLegend terria={terria} />
+        <DistanceLegend />
       </div>
     </div>
   );
-};
-
-BottomBarComponent.propTypes = {
-  terria: PropTypes.instanceOf(Terria).isRequired
 };
 
 export const BottomBar = observer(BottomBarComponent);

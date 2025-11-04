@@ -1,12 +1,12 @@
 import { autorun } from "mobx";
 import { observer } from "mobx-react";
-import PropTypes from "prop-types";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import Terria from "terriajs/lib/Models/Terria";
 import DataAttributionModal from "./DataAttributionModal";
+import { useTerria } from "../hooks/useTerria";
 
-export const DataAttributionLink = observer(({ terria }) => {
+export const DataAttributionLink = observer(() => {
+  const terria = useTerria();
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -83,9 +83,5 @@ export const DataAttributionLink = observer(({ terria }) => {
     </>
   );
 });
-
-DataAttributionLink.propTypes = {
-  terria: PropTypes.instanceOf(Terria).isRequired
-};
 
 export default DataAttributionLink;

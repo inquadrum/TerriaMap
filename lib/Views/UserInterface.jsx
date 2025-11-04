@@ -36,15 +36,15 @@ export const TerriaUserInterface = observer(() => {
   return (
     <>
       <div className="absolute top-4 left-4 z-10">
-        <CatalogPanel terria={terria} />
+        <CatalogPanel />
       </div>
       <div className="absolute top-1/2 right-4 z-10 -translate-y-1/2">
-        <NavigationBar terria={terria} />
+        <NavigationBar />
       </div>
       <div className="absolute top-4 right-4 z-30 flex flex-col items-end gap-2">
         <div className="flex items-start justify-end gap-2">
-          <BaseMapSelector terria={terria} />
-          <ViewerControls terria={terria} />
+          <BaseMapSelector />
+          <ViewerControls />
         </div>
         <FeatureInfoPopup
           viewState={viewState}
@@ -60,7 +60,7 @@ export const TerriaUserInterface = observer(() => {
         <TerriaViewerWrapper />
       </div>
       <div className="absolute bottom-0 left-0 right-0 z-10">
-        <BottomBar terria={terria} />
+        <BottomBar />
       </div>
     </>
   );

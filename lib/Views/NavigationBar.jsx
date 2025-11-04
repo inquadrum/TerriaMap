@@ -1,6 +1,5 @@
 import { action } from "mobx";
 import { observer } from "mobx-react";
-import PropTypes from "prop-types";
 import Tween from "@tweenjs/tween.js";
 import Cartesian3 from "terriajs-cesium/Source/Core/Cartesian3";
 import CesiumMath from "terriajs-cesium/Source/Core/Math";
@@ -9,6 +8,7 @@ import IntersectionTests from "terriajs-cesium/Source/Core/IntersectionTests";
 import Ray from "terriajs-cesium/Source/Core/Ray";
 import isDefined from "terriajs/lib/Core/isDefined";
 import Icon, { GLYPHS } from "terriajs/lib/Styled/Icon";
+import { useTerria } from "./hooks/useTerria";
 
 const baseButtonClass =
   "flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition focus:outline-none focus:ring-2 focus:ring-white/70 hover:bg-white/20 disabled:cursor-not-allowed disabled:bg-white/5 disabled:text-white/40";
@@ -85,7 +85,8 @@ const getCameraFocus = (scene) => {
   return IntersectionTests.grazingAltitudeLocation(ray, Ellipsoid.WGS84);
 };
 
-const ZoomControl = observer(({ terria }) => {
+const ZoomControl = observer(() => {
+  const terria = useTerria();
   const handleZoomIn = action(() => {
     if (!terria) {
       return;
@@ -201,11 +202,8 @@ const ZoomControl = observer(({ terria }) => {
   );
 });
 
-ZoomControl.propTypes = {
-  terria: PropTypes.object.isRequired
-};
-
-const CompareControl = observer(({ terria }) => {
+const CompareControl = observer(() => {
+  const terria = useTerria();
   if (!terria) {
     return null;
   }
@@ -242,25 +240,18 @@ const CompareControl = observer(({ terria }) => {
   );
 });
 
-CompareControl.propTypes = {
-  terria: PropTypes.object.isRequired
-};
-
-const NavigationBar = ({ terria }) => {
+const NavigationBar = () => {
+  const terria = useTerria();
   if (!terria) {
     return null;
   }
 
   return (
     <nav className="flex w-10 flex-col items-center gap-3 rounded-3xl border border-white/20 bg-black/70 p-2 text-white shadow-lg backdrop-blur-sm">
-      <CompareControl terria={terria} />
-      <ZoomControl terria={terria} />
+      <CompareControl />
+      <ZoomControl />
     </nav>
   );
-};
-
-NavigationBar.propTypes = {
-  terria: PropTypes.object.isRequired
 };
 
 export default observer(NavigationBar);
