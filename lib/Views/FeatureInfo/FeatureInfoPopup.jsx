@@ -7,7 +7,7 @@ import getFeatureProperties from "terriajs/lib/ReactViews/FeatureInfo/getFeature
 const MAX_PROPERTY_ROWS = 8;
 
 const getFeatureKey = (feature, index) =>
-  feature?.id ?? feature?.name ?? `feature-${index}`;
+  `${feature?.id ?? feature?.name ?? "feature"}-${index}`;
 
 const getFeatureName = (feature, index) =>
   feature?.name || feature?.id || `Feature ${index + 1}`;
