@@ -35,7 +35,13 @@ const extractDescriptionHtml = (feature, currentTime) => {
         return value.html;
       }
       if (typeof value.text === "string") {
-        return `<p>${value.text}</p>`;
+        const escaped = value.text
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+        return `<p>${escaped}</p>`;
       }
     }
   }
