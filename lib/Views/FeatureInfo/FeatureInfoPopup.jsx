@@ -256,7 +256,7 @@ export const FeatureInfoPopup = observer(
 
 FeatureInfoPopup.propTypes = {
   viewState: PropTypes.object.isRequired,
-  features: PropTypes.array.isRequired,
+  features: PropTypes.array,
   isVisible: PropTypes.bool,
   isLoading: PropTypes.bool,
   error: PropTypes.string,
